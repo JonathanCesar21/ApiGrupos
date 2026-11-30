@@ -70,6 +70,8 @@ public class DashboardOpenApi : IOperationFilter
             if (name == "somentependentes") parameter.Schema.Default = new OpenApiBoolean(false);
             if (name is "loja" or "lojarecebimento" or "origem") parameter.Description = "Codigo numerico normalizado; este filtro nao substitui autorizacao por loja no backend do dashboard.";
         }
+        if (route is "contas-a-pagar" or "previsoes-pagar")
+            DashboardPagarOpenApi.Apply(operation, context, route);
         if (route == "transferencias" && context.SchemaRepository.Schemas.TryGetValue(nameof(DashboardTransferencia), out var transferSchema))
             transferSchema.Properties["produtoCompleto"].Nullable = false;
         foreach (var (code, description) in new[]

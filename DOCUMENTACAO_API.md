@@ -1,5 +1,11 @@
 # Documentacao da API ApiGrupos
 
+## Contas a pagar e previsoes — 30/11/2026
+
+Adicionadas `GET /api/dashboard/contas-a-pagar` (CPagar/Despesas, desde 2017) e `GET /api/dashboard/previsoes-pagar` (ItemPrevisao, desde 2023), conforme os SQLs do Power BI. Ambas aceitam periodo opcional por vencimento/cadastro, loja, fornecedor, centro e grupo de centro de custo. Despesas aceita tambem forma de pagamento e pago=true/false/nulo; Previsoes aceita tipo=true/false. Sem pago/tipo, incluem todos os valores, inclusive nulos. Mantem INNER JOINs, nulos, arrays completos e autenticacao existente.
+
+Ambas as rotas sao restritas ao grupo de centro de custo **fornecedores**, por regra fixa no SQL; parametros nao ampliam esse acesso. Contrato, campos, exemplos e limites da validacao: [Contas a pagar](docs/CONTAS_A_PAGAR.md). Swagger/OpenAPI atualizado em [docs/openapi.json](docs/openapi.json). Implementacao compilada e validada localmente; esquema real e reconciliacao com ERP/Power BI pendentes de conexao SQL. Nao publicada.
+
 ## Ampliacoes Book Lojas — 17/11/2026
 
 Foram implementadas 12 rotas separadas em `/api/dashboard/*`, sem alterar as regras das rotas atuais de vendas, estoque, entradas, crediarista, terceiros e produtos. Subgrupos recebeu a correcao da paginacao/contagem e o campo adicional `departamentoCodigo`, preservando os campos anteriores. O pipeline de autenticacao permanece o mesmo.

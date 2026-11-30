@@ -70,6 +70,16 @@ public class DashboardController(ConnectionStringProvider connectionStringProvid
     public Task<ActionResult> EntradasAgregado([FromQuery] DashboardPeriodoQuery query, CancellationToken cancellationToken = default) =>
         Execute<DashboardEntradaAgregada>(() => DashboardSql.EntradasAgregado(query), cancellationToken);
 
+    [HttpGet("contas-a-pagar")]
+    [ProducesResponseType(typeof(List<DashboardContaPagar>), StatusCodes.Status200OK)]
+    public Task<ActionResult> ContasPagar([FromQuery] DashboardContasPagarQuery query, CancellationToken cancellationToken = default) =>
+        Execute<DashboardContaPagar>(() => DashboardSql.ContasPagar(query), cancellationToken);
+
+    [HttpGet("previsoes-pagar")]
+    [ProducesResponseType(typeof(List<DashboardPrevisaoPagar>), StatusCodes.Status200OK)]
+    public Task<ActionResult> PrevisoesPagar([FromQuery] DashboardPrevisoesPagarQuery query, CancellationToken cancellationToken = default) =>
+        Execute<DashboardPrevisaoPagar>(() => DashboardSql.PrevisoesPagar(query), cancellationToken);
+
     private async Task<ActionResult> Execute<T>(Func<DashboardCommand> build, CancellationToken cancellationToken) where T : new()
     {
         try

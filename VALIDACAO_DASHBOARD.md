@@ -1,5 +1,7 @@
 # Validação das ampliações Book Lojas
 
+Atualizacao de 30/11/2026: adicionadas as rotas `contas-a-pagar` e `previsoes-pagar`, com testes e OpenAPI atualizados. O contrato, os resultados desta ampliacao e as pendencias SQL estao em [docs/CONTAS_A_PAGAR.md](docs/CONTAS_A_PAGAR.md). As contagens abaixo registram a entrega original de 17/11/2026.
+
 Data: 17/11/2026. O operador informou que não há conexão de homologação e autorizou concluir a implementação com integração SQL pendente. **Não foi possível conferir o esquema real nem executar SELECTs no ERP.** Nenhuma credencial foi solicitada em texto, nenhuma tabela do ERP foi modificada e a API publicada não foi substituída.
 
 ## Comandos locais

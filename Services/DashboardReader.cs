@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Reflection;
+using ApiGrupos.Models;
 
 namespace ApiGrupos.Services;
 
@@ -24,11 +25,27 @@ public static class DashboardReader
             }
             var targetType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
             var value = reader.GetValue(i);
-            property.SetValue(result, targetType == typeof(DateTime)
+            if (typeof(T) == typeof(DashboardPrevisaoPagar) && property.Name == nameof(DashboardPrevisaoPagar.Tipo))
+                value = ReadPrevisaoTipo(value);
+            property.SetValue(result, targetType == typeof(DateOnly)
+                ? DateOnly.FromDateTime(Convert.ToDateTime(value, CultureInfo.InvariantCulture))
+                : targetType == typeof(DateTime)
                 ? DateTime.SpecifyKind(Convert.ToDateTime(value, CultureInfo.InvariantCulture), DateTimeKind.Unspecified)
                 : Convert.ChangeType(value, targetType, CultureInfo.InvariantCulture));
         }
         return result;
+    }
+
+    private static string ReadPrevisaoTipo(object value)
+    {
+        // Somente equivalencias explicitas. Valores inesperados indicam divergencia
+        // do esquema/dominio e falham como erro da origem, nunca como filtro invalido.
+        return Convert.ToString(value, CultureInfo.InvariantCulture)?.ToLowerInvariant() switch
+        {
+            "true" or "1" => "true",
+            "false" or "0" => "false",
+            _ => throw new InvalidOperationException("ItemPrevisao.Previsao possui valor fora do dominio do contrato.")
+        };
     }
 
     private static class Properties<T>

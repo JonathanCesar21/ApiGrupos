@@ -50,3 +50,25 @@ public class DashboardTerceirosQuery : DashboardPeriodoQuery
 {
     public int? Status { get; set; }
 }
+
+public class DashboardPagarQuery : DashboardPeriodoQuery
+{
+    [DisplayFormat(ConvertEmptyStringToNull = false)]
+    public string TipoData { get; set; } = "vencimento";
+    [Range(0, int.MaxValue)] public int? CodFornecedor { get; set; }
+}
+
+public class DashboardContasPagarQuery : DashboardPagarQuery
+{
+    [Range(0, int.MaxValue)] public int? CodCentroCusto { get; set; }
+    [Range(0, int.MaxValue)] public int? CodGrupoCentroCusto { get; set; }
+    [Range(0, int.MaxValue)] public int? CodFormaPagamento { get; set; }
+    [DisplayFormat(ConvertEmptyStringToNull = false)] public string? Pago { get; set; }
+}
+
+public class DashboardPrevisoesPagarQuery : DashboardPagarQuery
+{
+    [StringLength(200, MinimumLength = 1), DisplayFormat(ConvertEmptyStringToNull = false)] public string? CodCentroCusto { get; set; }
+    [StringLength(200, MinimumLength = 1), DisplayFormat(ConvertEmptyStringToNull = false)] public string? CodGrupoCentroCusto { get; set; }
+    [DisplayFormat(ConvertEmptyStringToNull = false)] public string? Tipo { get; set; }
+}

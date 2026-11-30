@@ -1,5 +1,5 @@
 #define MyAppName "ApiGrupos Controle"
-#define MyAppVersion "1.3.6"
+#define MyAppVersion "1.3.7"
 #define MyAppPublisher "ApiGrupos"
 #define MyAppURL "https://api.apiaob.com.br"
 #define MyAppExeName "ApiGrupos.Manager.exe"
@@ -41,7 +41,9 @@ Source: "..\INTEGRACAO_DASHBOARD_LOVABLE.md"; DestDir: "{app}"; Flags: ignorever
 Source: "..\VALIDACAO_DASHBOARD.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\ApiGrupos.http"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\openapi.json"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\docs\CONTAS_A_PAGAR.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\scripts\conferir-dashboard-esquema.sql"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "..\scripts\conferir-contas-pagar.sql"; DestDir: "{app}\scripts"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\ApiGrupos\Painel de Controle"; Filename: "{app}\Painel\{#MyAppExeName}"

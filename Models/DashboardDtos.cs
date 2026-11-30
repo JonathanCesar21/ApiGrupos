@@ -175,3 +175,37 @@ public class DashboardEntradaAgregada
     public decimal? ValorVendaEntradaPbix { get; set; }
     public decimal? CustoTotalEntradaPbix { get; set; }
 }
+
+public class DashboardContaPagar
+{
+    public DateOnly? Vencimento { get; set; }
+    public int? CodCentroCusto { get; set; }
+    public string? GrupoCentroCusto { get; set; }
+    public string? CentroCusto { get; set; }
+    public int? CodFormaPagamento { get; set; }
+    public string? FormaPagamento { get; set; }
+    public int? CodGrupoCentroCusto { get; set; }
+    public decimal? Valor { get; set; }
+    public decimal? ValorPago { get; set; }
+    public string? Operador { get; set; }
+    public DateOnly? Cadastro { get; set; }
+    public int? Loja { get; set; }
+    public int? CodFornecedor { get; set; }
+    public string? Fornecedor { get; set; }
+    public string? Observacao { get; set; }
+    public bool? Pago { get; set; }
+}
+
+public class DashboardPrevisaoPagar
+{
+    public DateTime? Vencimento { get; set; }
+    public decimal? Valor { get; set; }
+    public int? Loja { get; set; }
+    public string? Tipo { get; set; }
+    public int? CodFornecedor { get; set; }
+    public string? CodGrupoCentroCusto { get; set; }
+    public string? CodCentroCusto { get; set; }
+    public DateTime? DtCadastro { get; set; }
+    public string? GrupoCentroCusto { get; set; }
+    public string? CentroCusto { get; set; }
+}

@@ -1,6 +1,22 @@
 @ApiGrupos_HostAddress = http://localhost:5122
 @ApiGrupos_ApiKey = COLOCAR_API_KEY_AQUI
 
+### Despesas do Power BI: inclui pagos e abertos; ValorPago vem de Vlpago.
+GET {{ApiGrupos_HostAddress}}/api/dashboard/contas-a-pagar?dataInicio=2026-11-01&dataFim=2026-11-30&tipoData=vencimento&loja=1
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### Filtro exato por Pago IS NULL, distinto de pago=false.
+GET {{ApiGrupos_HostAddress}}/api/dashboard/contas-a-pagar?dataInicio=2026-11-01&dataFim=2026-11-30&tipoData=cadastro&pago=nulo&codFornecedor=1
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### Previsao de pagamento; omitir tipo para incluir true, false e nulos.
+GET {{ApiGrupos_HostAddress}}/api/dashboard/previsoes-pagar?dataInicio=2026-11-01&dataFim=2026-11-30&tipoData=vencimento&loja=1&tipo=true
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### Codigos textuais de previsoes preservam zeros e letras.
+GET {{ApiGrupos_HostAddress}}/api/dashboard/previsoes-pagar?dataInicio=2026-11-01&dataFim=2026-11-30&tipoData=cadastro&codCentroCusto=001&codGrupoCentroCusto=G01&tipo=false
+X-API-Key: {{ApiGrupos_ApiKey}}
+
 ### Book Lojas: rotas implementadas localmente; SQL real pendente de homologacao.
 GET {{ApiGrupos_HostAddress}}/api/dashboard/recebimentos?dataInicio=2026-06-10&dataFim=2026-06-15&tipoData=baixa&loja=3
 X-API-Key: {{ApiGrupos_ApiKey}}

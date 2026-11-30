@@ -36,6 +36,7 @@ internal static class SqlIntegration
             Console.WriteLine("PASS: nomes e projecao contra esquema real: " + name);
         }
         await FixturesAsync(connection, check);
+        await PagarSqlIntegration.RunAsync(connection, check);
     }
 
     private static async Task FixturesAsync(SqlConnection connection, Action<bool, string> check)

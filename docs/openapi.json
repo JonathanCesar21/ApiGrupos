@@ -1890,6 +1890,335 @@
         }
       }
     },
+    "/api/dashboard/contas-a-pagar": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Despesas: somente grupo fornecedores, desde 2017, incluindo pagos e abertos.",
+        "description": "Retorna array completo e [] quando nao ha linhas. X-API-Key obrigatoria; page/pageSize retornam 400. Restricao obrigatoria de acesso: somente GrupoCentroCusto.Nome igual a fornecedores, sem distinguir maiusculas. Essa regra e fixa no SQL, nao pode ser desativada por parametros; codGrupoCentroCusto apenas restringe dentro desse grupo. Periodo opcional, sem limite de dias; informar dataInicio e dataFim juntas. dataFim inclusiva usa \u003C dia seguinte. tipoData=vencimento por padrao; cadastro nao e data de pagamento. O corte historico por Vencimento permanece mesmo ao filtrar cadastro. Nulos e valores decimais preservados; nenhum agrupamento, DISTINCT, saldo calculado ou filtro automatico de loja/pagamento/tipo. Timeout SQL de 60 segundos e cancelamento da requisicao. Tipos fisicos, precisao/escala e cardinalidade reais pendentes de homologacao SQL. INNER JOIN em CentroCusto, GrupoCentroCusto, Fornecedor e FormaPG, como no Power BI; Vencimento \u003E= 2017-01-01. Vencimento e Cadastro sao datas sem horario, conforme Power Query, sem conversao de fuso. ValorPago vem de Vlpago, independente de Pago; residual analitico = SUM(valor) - SUM(valorPago), inclusive negativo. Exemplo: /api/dashboard/contas-a-pagar?dataInicio=2026-11-01\u0026dataFim=2026-11-30\u0026loja=1. Para Pago IS NULL acrescente \u0026pago=nulo; para false use \u0026pago=false.",
+        "parameters": [
+          {
+            "name": "codCentroCusto",
+            "in": "query",
+            "description": "Filtro exato por CPagar.CentroCusto (inteiro nao negativo).",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          },
+          {
+            "name": "codGrupoCentroCusto",
+            "in": "query",
+            "description": "Filtro exato por CPagar.CodGrupo (inteiro nao negativo). Nao remove a restricao obrigatoria ao nome fornecedores; codigos de outros grupos retornam [].",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          },
+          {
+            "name": "codFormaPagamento",
+            "in": "query",
+            "description": "Filtro exato por CPagar.FormaPagto (inteiro nao negativo).",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          },
+          {
+            "name": "pago",
+            "in": "query",
+            "description": "true = Pago=1; false = Pago=0; nulo = Pago IS NULL. Omitir inclui todos. false e nulo sao distintos; nao classifica situacao financeira.",
+            "schema": {
+              "enum": [
+                "true",
+                "false",
+                "nulo"
+              ],
+              "type": "string"
+            },
+            "example": "false"
+          },
+          {
+            "name": "tipoData",
+            "in": "query",
+            "description": "Coluna do periodo: vencimento (padrao) ou cadastro (CPagar.Cadastro).",
+            "schema": {
+              "enum": [
+                "vencimento",
+                "cadastro"
+              ],
+              "type": "string",
+              "default": "vencimento"
+            },
+            "example": "vencimento"
+          },
+          {
+            "name": "codFornecedor",
+            "in": "query",
+            "description": "Filtro exato por CodFor (inteiro nao negativo). Cadastro disponivel em GET /api/fornecedor.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo YYYY-MM-DD (minimo 1753-01-01). Informar junto com dataFim; sem periodo inclui toda a origem apos o corte historico.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-11-01"
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo YYYY-MM-DD (maximo 9999-12-30), inclusive registros com horario no ultimo dia. Informar junto com dataInicio.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-11-30"
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Filtro exato por Empresa (inteiro nao negativo). Nao substitui autorizacao por loja.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array completo; [] sem resultados. Todos os campos aceitam null; exemplo sintetico.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DashboardContaPagar"
+                  }
+                },
+                "example": [
+                  {
+                    "vencimento": "2026-11-30",
+                    "codCentroCusto": 1,
+                    "grupoCentroCusto": "Fornecedores",
+                    "centroCusto": "Financeiro",
+                    "codFormaPagamento": 1,
+                    "formaPagamento": "BOLETO",
+                    "codGrupoCentroCusto": 2,
+                    "valor": 100.125,
+                    "valorPago": 120.25,
+                    "operador": null,
+                    "cadastro": "2026-11-01",
+                    "loja": 1,
+                    "codFornecedor": 10,
+                    "fornecedor": "Fornecedor exemplo",
+                    "observacao": null,
+                    "pago": false
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro/periodo invalido ou paginacao nao suportada."
+          },
+          "401": {
+            "description": "X-API-Key ausente ou invalida."
+          },
+          "503": {
+            "description": "Banco ou chave da API nao configurados."
+          },
+          "504": {
+            "description": "Timeout SQL (60 segundos)."
+          },
+          "500": {
+            "description": "Falha de consulta; nunca equivale a conjunto vazio."
+          }
+        }
+      }
+    },
+    "/api/dashboard/previsoes-pagar": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Previsoes Pagar: somente grupo fornecedores, desde 2023, incluindo todos os tipos.",
+        "description": "Retorna array completo e [] quando nao ha linhas. X-API-Key obrigatoria; page/pageSize retornam 400. Restricao obrigatoria de acesso: somente GrupoCentroCusto.Nome igual a fornecedores, sem distinguir maiusculas. Essa regra e fixa no SQL, nao pode ser desativada por parametros; codGrupoCentroCusto apenas restringe dentro desse grupo. Periodo opcional, sem limite de dias; informar dataInicio e dataFim juntas. dataFim inclusiva usa \u003C dia seguinte. tipoData=vencimento por padrao; cadastro nao e data de pagamento. O corte historico por Vencimento permanece mesmo ao filtrar cadastro. Nulos e valores decimais preservados; nenhum agrupamento, DISTINCT, saldo calculado ou filtro automatico de loja/pagamento/tipo. Timeout SQL de 60 segundos e cancelamento da requisicao. Tipos fisicos, precisao/escala e cardinalidade reais pendentes de homologacao SQL. INNER JOIN em GrupoCentroCusto e CentroCusto, como no Power BI; Vencimento \u003E= 2023-01-01. Vencimento e DtCadastro preservam horario original em ISO sem Z/fuso. O alias original GrupoCentorCusto e exposto como grupoCentroCusto. Codigos de centro/grupo sao textos, preservando zeros e letras. tipo e texto true/false (equivalencias explicitas: booleanos, 0/1 e textos true/false); NULL continua null, valores inesperados retornam 500 para investigacao da origem. Previsoes e despesas sao fontes separadas: nao somar automaticamente, pois pode haver sobreposicao. Exemplo: /api/dashboard/previsoes-pagar?dataInicio=2026-11-01\u0026dataFim=2026-11-30\u0026loja=1\u0026tipo=true.",
+        "parameters": [
+          {
+            "name": "codCentroCusto",
+            "in": "query",
+            "description": "Filtro exato textual por ItemPrevisao.CentroCusto; de 1 a 200 caracteres, sem remover zeros a esquerda.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "example": "001"
+          },
+          {
+            "name": "codGrupoCentroCusto",
+            "in": "query",
+            "description": "Filtro exato textual por ItemPrevisao.Codgrupo; de 1 a 200 caracteres, preservando zeros e letras. Nao remove a restricao obrigatoria ao nome fornecedores; codigos de outros grupos retornam [].",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "example": "G01"
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "description": "Texto true (previsao de pagamento) ou false (previsao de compra). Omitir inclui ambos e nulos. Nao usa truthiness de textos.",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            },
+            "example": "true"
+          },
+          {
+            "name": "tipoData",
+            "in": "query",
+            "description": "Coluna do periodo: vencimento (padrao) ou cadastro (ItemPrevisao.DtCadastro).",
+            "schema": {
+              "enum": [
+                "vencimento",
+                "cadastro"
+              ],
+              "type": "string",
+              "default": "vencimento"
+            },
+            "example": "vencimento"
+          },
+          {
+            "name": "codFornecedor",
+            "in": "query",
+            "description": "Filtro exato por CodFor (inteiro nao negativo). Cadastro disponivel em GET /api/fornecedor.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo YYYY-MM-DD (minimo 1753-01-01). Informar junto com dataFim; sem periodo inclui toda a origem apos o corte historico.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-11-01"
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo YYYY-MM-DD (maximo 9999-12-30), inclusive registros com horario no ultimo dia. Informar junto com dataInicio.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-11-30"
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Filtro exato por Empresa (inteiro nao negativo). Nao substitui autorizacao por loja.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array completo; [] sem resultados. Todos os campos aceitam null; exemplo sintetico.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DashboardPrevisaoPagar"
+                  }
+                },
+                "example": [
+                  {
+                    "vencimento": "2026-11-30T15:30:00",
+                    "valor": 100.125,
+                    "loja": 1,
+                    "tipo": "true",
+                    "codFornecedor": 10,
+                    "codGrupoCentroCusto": "G01",
+                    "codCentroCusto": "001",
+                    "dtCadastro": "2026-11-01T09:45:00",
+                    "grupoCentroCusto": "Fornecedores",
+                    "centroCusto": "Estoque"
+                  },
+                  {
+                    "vencimento": "2026-11-30T00:00:00",
+                    "valor": null,
+                    "loja": 1,
+                    "tipo": null,
+                    "codFornecedor": null,
+                    "codGrupoCentroCusto": "G01",
+                    "codCentroCusto": "001",
+                    "dtCadastro": null,
+                    "grupoCentroCusto": "Fornecedores",
+                    "centroCusto": "Estoque"
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro/periodo invalido ou paginacao nao suportada."
+          },
+          "401": {
+            "description": "X-API-Key ausente ou invalida."
+          },
+          "503": {
+            "description": "Banco ou chave da API nao configurados."
+          },
+          "504": {
+            "description": "Timeout SQL (60 segundos)."
+          },
+          "500": {
+            "description": "Falha de consulta; nunca equivale a conjunto vazio."
+          }
+        }
+      }
+    },
     "/api/estoque-lojas": {
       "get": {
         "tags": [
@@ -2719,6 +3048,101 @@
         },
         "additionalProperties": false
       },
+      "DashboardContaPagar": {
+        "type": "object",
+        "properties": {
+          "vencimento": {
+            "type": "string",
+            "description": "CPagar.Vencimento; data sem horario YYYY-MM-DD, conforme Power Query.",
+            "format": "date",
+            "nullable": true
+          },
+          "codCentroCusto": {
+            "type": "integer",
+            "description": "CPagar.CentroCusto; inteiro nullable.",
+            "format": "int32",
+            "nullable": true
+          },
+          "grupoCentroCusto": {
+            "type": "string",
+            "description": "GrupoCentroCusto.Nome; somente fornecedores (sem distinguir maiusculas), preservando a grafia da origem.",
+            "nullable": true
+          },
+          "centroCusto": {
+            "type": "string",
+            "description": "CentroCusto.Nome; texto original nullable.",
+            "nullable": true
+          },
+          "codFormaPagamento": {
+            "type": "integer",
+            "description": "CPagar.FormaPagto; inteiro nullable.",
+            "format": "int32",
+            "nullable": true
+          },
+          "formaPagamento": {
+            "type": "string",
+            "description": "FormaPG.Forma; texto original nullable, preservando espacos.",
+            "nullable": true
+          },
+          "codGrupoCentroCusto": {
+            "type": "integer",
+            "description": "CPagar.CodGrupo; inteiro nullable.",
+            "format": "int32",
+            "nullable": true
+          },
+          "valor": {
+            "type": "number",
+            "description": "CPagar.Valor; decimal .NET, numero JSON nullable. Valor nominal inclusive de contas pagas; nao e saldo.",
+            "format": "decimal",
+            "nullable": true
+          },
+          "valorPago": {
+            "type": "number",
+            "description": "CPagar.Vlpago; decimal .NET nullable, preserva precisao sem arredondamento. Nao deriva de Valor nem de Pago.",
+            "format": "decimal",
+            "nullable": true
+          },
+          "operador": {
+            "type": "string",
+            "description": "CPagar.Operador; texto nullable.",
+            "nullable": true
+          },
+          "cadastro": {
+            "type": "string",
+            "description": "CPagar.Cadastro; data sem horario YYYY-MM-DD, conforme Power Query. Nao representa pagamento/baixa.",
+            "format": "date",
+            "nullable": true
+          },
+          "loja": {
+            "type": "integer",
+            "description": "CPagar.Empresa (alias Loja); inteiro nullable.",
+            "format": "int32",
+            "nullable": true
+          },
+          "codFornecedor": {
+            "type": "integer",
+            "description": "CPagar.CodFor; inteiro nullable.",
+            "format": "int32",
+            "nullable": true
+          },
+          "fornecedor": {
+            "type": "string",
+            "description": "Fornecedor.nome_for; texto nullable.",
+            "nullable": true
+          },
+          "observacao": {
+            "type": "string",
+            "description": "CPagar.Observacao; texto nullable.",
+            "nullable": true
+          },
+          "pago": {
+            "type": "boolean",
+            "description": "CPagar.Pago; bool? JSON true/false/null. false e null permanecem distinguiveis.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "DashboardEntradaAgregada": {
         "type": "object",
         "properties": {
@@ -2931,6 +3355,72 @@
           "vendas": {
             "type": "number",
             "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DashboardPrevisaoPagar": {
+        "type": "object",
+        "properties": {
+          "vencimento": {
+            "type": "string",
+            "description": "ItemPrevisao.Vencimento; ISO 8601 com horario original, sem conversao UTC.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "valor": {
+            "type": "number",
+            "description": "ItemPrevisao.Valor; decimal .NET, numero JSON nullable; nao substitui null por zero.",
+            "format": "decimal",
+            "nullable": true
+          },
+          "loja": {
+            "type": "integer",
+            "description": "ItemPrevisao.Empresa (alias Loja); inteiro nullable.",
+            "format": "int32",
+            "nullable": true
+          },
+          "tipo": {
+            "enum": [
+              "true",
+              "false",
+              null
+            ],
+            "type": "string",
+            "description": "ItemPrevisao.Previsao; texto true/false ou null. Equivalencias 1/0 e booleanos sao explicitas; outros valores causam falha da origem (500).",
+            "nullable": true
+          },
+          "codFornecedor": {
+            "type": "integer",
+            "description": "ItemPrevisao.CodFor; inteiro nullable.",
+            "format": "int32",
+            "nullable": true
+          },
+          "codGrupoCentroCusto": {
+            "type": "string",
+            "description": "ItemPrevisao.Codgrupo; texto nullable, preserva zeros a esquerda e letras.",
+            "nullable": true
+          },
+          "codCentroCusto": {
+            "type": "string",
+            "description": "ItemPrevisao.CentroCusto; texto nullable, preserva zeros a esquerda e letras.",
+            "nullable": true
+          },
+          "dtCadastro": {
+            "type": "string",
+            "description": "ItemPrevisao.DtCadastro; ISO 8601 com horario original e sem deslocamento de fuso. Nao e pagamento/baixa.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "grupoCentroCusto": {
+            "type": "string",
+            "description": "GrupoCentroCusto.Nome; somente fornecedores (sem distinguir maiusculas), preservando a grafia da origem. Mapeia o alias original GrupoCentorCusto (grafia do SQL do Power BI).",
+            "nullable": true
+          },
+          "centroCusto": {
+            "type": "string",
+            "description": "CentroCusto.Nome; texto original nullable.",
             "nullable": true
           }
         },

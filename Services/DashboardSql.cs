@@ -321,6 +321,101 @@ public static class DashboardSql
         return cmd;
     }
 
+    public static DashboardCommand ContasPagar(DashboardContasPagarQuery q)
+    {
+        var cmd = new DashboardCommand("""
+            SELECT c.Vencimento, c.CentroCusto AS CodCentroCusto,
+                   gcc.Nome AS GrupoCentroCusto, cc.Nome AS CentroCusto,
+                   c.FormaPagto AS CodFormaPagamento, fpg.Forma AS FormaPagamento,
+                   c.CodGrupo AS CodGrupoCentroCusto, c.Valor, c.Vlpago AS ValorPago,
+                   c.Operador, c.Cadastro, c.Empresa AS Loja,
+                   c.CodFor AS CodFornecedor, f.nome_for AS Fornecedor, c.Observacao, c.Pago
+            FROM CPagar c
+            INNER JOIN CentroCusto cc ON c.CentroCusto = cc.Codigo
+            INNER JOIN GrupoCentroCusto gcc ON c.CodGrupo = gcc.Codigo
+            INNER JOIN Fornecedor f ON c.CodFor = f.cod_for
+            INNER JOIN FormaPG fpg ON c.FormaPagto = fpg.codforma
+            WHERE c.Vencimento >= '20170101'
+              AND LOWER(gcc.Nome) = 'fornecedores'
+            """);
+        FiltrosPagar(cmd, q, "c", "c.Cadastro");
+        CodigoPagar(cmd, "c.CentroCusto", q.CodCentroCusto, "@CodCentroCusto");
+        CodigoPagar(cmd, "c.CodGrupo", q.CodGrupoCentroCusto, "@CodGrupoCentroCusto");
+        CodigoPagar(cmd, "c.FormaPagto", q.CodFormaPagamento, "@CodFormaPagamento");
+        if (q.Pago is not null)
+        {
+            switch (q.Pago.ToLowerInvariant())
+            {
+                case "nulo": cmd.Sql += " AND c.Pago IS NULL"; break;
+                case "true": case "false":
+                    cmd.Sql += " AND c.Pago = @Pago";
+                    cmd.Add("@Pago", SqlDbType.Bit, q.Pago.Equals("true", StringComparison.OrdinalIgnoreCase));
+                    break;
+                default: throw new ArgumentException("pago deve ser true, false ou nulo; omita para incluir todos.");
+            }
+        }
+        cmd.Sql += " ORDER BY c.Vencimento, c.Empresa, c.CodFor, c.CodGrupo, c.CentroCusto";
+        return cmd;
+    }
+
+    public static DashboardCommand PrevisoesPagar(DashboardPrevisoesPagarQuery q)
+    {
+        var cmd = new DashboardCommand("""
+            SELECT ip.Vencimento, ip.Valor, ip.Empresa AS Loja, ip.Previsao AS Tipo,
+                   ip.CodFor AS CodFornecedor, ip.Codgrupo AS CodGrupoCentroCusto,
+                   ip.CentroCusto AS CodCentroCusto, ip.DtCadastro,
+                   gcc.Nome AS GrupoCentroCusto, cc.Nome AS CentroCusto
+            FROM ItemPrevisao ip
+            INNER JOIN GrupoCentroCusto gcc ON ip.Codgrupo = gcc.Codigo
+            INNER JOIN CentroCusto cc ON ip.CentroCusto = cc.Codigo
+            WHERE ip.Vencimento >= '20230101'
+              AND LOWER(gcc.Nome) = 'fornecedores'
+            """);
+        FiltrosPagar(cmd, q, "ip", "ip.DtCadastro");
+        CodigoTextualPagar(cmd, "ip.CentroCusto", q.CodCentroCusto, "@CodCentroCusto");
+        CodigoTextualPagar(cmd, "ip.Codgrupo", q.CodGrupoCentroCusto, "@CodGrupoCentroCusto");
+        if (q.Tipo is not null)
+        {
+            var tipo = q.Tipo.ToLowerInvariant();
+            if (tipo is not ("true" or "false")) throw new ArgumentException("tipo deve ser true ou false; omita para incluir todos, inclusive nulos.");
+            // Bit 0/1 e texto true/false sao as unicas equivalencias aceitas pelo reader.
+            // CONVERT evita presumir que a coluna fisica seja bit ou varchar.
+            cmd.Sql += " AND LOWER(CONVERT(nvarchar(max), ip.Previsao)) IN (@Tipo, @TipoBit)";
+            cmd.Add("@Tipo", SqlDbType.NVarChar, tipo, 5);
+            cmd.Add("@TipoBit", SqlDbType.NVarChar, tipo == "true" ? "1" : "0", 1);
+        }
+        cmd.Sql += " ORDER BY ip.Vencimento, ip.Empresa, ip.CodFor, ip.Codgrupo, ip.CentroCusto";
+        return cmd;
+    }
+
+    private static void FiltrosPagar(DashboardCommand cmd, DashboardPagarQuery q, string alias, string cadastro)
+    {
+        var column = (q.TipoData ?? "vencimento").ToLowerInvariant() switch
+        {
+            "vencimento" => alias + ".Vencimento", "cadastro" => cadastro,
+            _ => throw new ArgumentException("tipoData deve ser vencimento ou cadastro.")
+        };
+        Periodo(cmd, q, column, required: false, maxDays: null);
+        Loja(cmd, alias + ".Empresa", q.Loja);
+        CodigoPagar(cmd, alias + ".CodFor", q.CodFornecedor, "@CodFornecedor");
+    }
+
+    private static void CodigoPagar(DashboardCommand cmd, string column, int? value, string parameter)
+    {
+        if (!value.HasValue) return;
+        if (value < 0) throw new ArgumentException("Codigos numericos devem ser nao negativos.");
+        cmd.Sql += $" AND {column} = {parameter}";
+        cmd.Add(parameter, SqlDbType.Int, value.Value);
+    }
+
+    private static void CodigoTextualPagar(DashboardCommand cmd, string column, string? value, string parameter)
+    {
+        if (value is null) return;
+        if (string.IsNullOrWhiteSpace(value) || value.Length > 200) throw new ArgumentException("Codigos textuais devem ter de 1 a 200 caracteres.");
+        cmd.Sql += $" AND {column} = {parameter}";
+        cmd.Add(parameter, SqlDbType.NVarChar, value, 200);
+    }
+
     private static void Metas(DashboardCommand cmd, DashboardMetasQuery q, string alias)
     {
         if (q.Ano is < 2022 or > 9999 || q.Mes is < 1 or > 12) throw new ArgumentException("ano deve ser 2022..9999 e mes deve ser 1..12.");

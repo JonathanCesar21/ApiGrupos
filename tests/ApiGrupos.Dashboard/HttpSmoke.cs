@@ -52,13 +52,23 @@ internal static class HttpSmoke
             }
             check(ready, "API isolada nao iniciou.");
             using (var unauthorized = await client.GetAsync("/api/dashboard/titulos")) check(unauthorized.StatusCode == HttpStatusCode.Unauthorized, "X-API-Key continua obrigatoria.");
+            foreach (var route in new[] { "contas-a-pagar", "previsoes-pagar" })
+            {
+                using var unauthorized = await client.GetAsync("/api/dashboard/" + route);
+                check(unauthorized.StatusCode == HttpStatusCode.Unauthorized, "Pagar: X-API-Key obrigatoria em " + route);
+            }
             client.DefaultRequestHeaders.Add("X-API-Key", key);
             var valid = new[]
             {
                 "recebimentos?dataInicio=2026-06-10&dataFim=2026-06-15", "titulos", "metas-lojas", "metas-vendedores", "vendedores",
                 "entradas-a-confirmar", "transferencias", "ativacoes?dataInicio=2026-06-10&dataFim=2026-06-15", "referencias",
                 "terceiros?dataInicio=2026-06-10&dataFim=2026-06-15&status=0", "vendas-agregado?dataInicio=2026-06-10&dataFim=2026-06-15",
-                "entradas-agregado?dataInicio=2026-06-10&dataFim=2026-06-15"
+                "entradas-agregado?dataInicio=2026-06-10&dataFim=2026-06-15",
+                "contas-a-pagar", "previsoes-pagar",
+                "contas-a-pagar?dataInicio=2026-11-01&dataFim=2026-11-30&loja=1&codFornecedor=10&codCentroCusto=1&codGrupoCentroCusto=2&codFormaPagamento=1&pago=false",
+                "contas-a-pagar?tipoData=cadastro&pago=nulo", "contas-a-pagar?pago=true",
+                "previsoes-pagar?dataInicio=2026-11-01&dataFim=2026-11-30&tipoData=cadastro&loja=1&codFornecedor=10&codCentroCusto=001&codGrupoCentroCusto=G01&tipo=true",
+                "previsoes-pagar?tipo=false"
             };
             foreach (var path in valid)
             {
@@ -71,7 +81,14 @@ internal static class HttpSmoke
                 "metas-vendedores?ano=2021", "vendedores?loja=-1", "vendedores?loja=abc", "entradas-a-confirmar?dataInicio=2026-06-10",
                 "transferencias?tipoTransferencia=invalido", "referencias?referencia=" + new string('x', 201),
                 "vendas-agregado?dataInicio=2026-01-01&dataFim=2026-05-01", "titulos?dataInicio=2026-12-01&dataFim=2026-01-01",
-                "recebimentos?dataInicio=0001-01-01&dataFim=0001-01-02", "transferencias?dataInicio=2026-01-01&dataFim=9999-12-31"
+                "recebimentos?dataInicio=0001-01-01&dataFim=0001-01-02", "transferencias?dataInicio=2026-01-01&dataFim=9999-12-31",
+                "contas-a-pagar?pago=aberto", "contas-a-pagar?pago=0", "contas-a-pagar?tipoData=baixa", "contas-a-pagar?loja=abc",
+                "contas-a-pagar?codFornecedor=-1", "contas-a-pagar?codCentroCusto=001A", "contas-a-pagar?codGrupoCentroCusto=-1", "contas-a-pagar?codFormaPagamento=-1",
+                "contas-a-pagar?page=1", "previsoes-pagar?pageSize=1", "previsoes-pagar?tipo=nulo", "previsoes-pagar?tipo=1",
+                "previsoes-pagar?tipoData=pedido", "previsoes-pagar?codCentroCusto=" + new string('x', 201),
+                "previsoes-pagar?dataInicio=2026-11-01", "contas-a-pagar?dataInicio=2026-11-30&dataFim=2026-11-01",
+                "previsoes-pagar?dataInicio=invalida&dataFim=2026-11-30", "contas-a-pagar?dataInicio=2026-11-01&dataFim=9999-12-31",
+                "contas-a-pagar?pago=", "previsoes-pagar?tipo=", "previsoes-pagar?codCentroCusto=", "previsoes-pagar?codGrupoCentroCusto=%20"
             })
             {
                 using var response = await client.GetAsync("/api/dashboard/" + path);
@@ -95,7 +112,23 @@ internal static class HttpSmoke
             var specification = await swagger.Content.ReadAsStringAsync();
             using var document = JsonDocument.Parse(specification);
             var paths = document.RootElement.GetProperty("paths");
-            check(paths.EnumerateObject().Count(p => p.Name.StartsWith("/api/dashboard/")) == 12, "OpenAPI deve conter as 12 rotas dashboard.");
+            check(paths.EnumerateObject().Count(p => p.Name.StartsWith("/api/dashboard/")) == 14, "OpenAPI deve conter as 14 rotas dashboard.");
+            foreach (var (route, dto, fields) in new[] { ("contas-a-pagar", "DashboardContaPagar", 16), ("previsoes-pagar", "DashboardPrevisaoPagar", 10) })
+            {
+                var operation = paths.GetProperty("/api/dashboard/" + route).GetProperty("get");
+                var parameters = operation.GetProperty("parameters").EnumerateArray().ToArray();
+                var dateType = parameters.Single(p => p.GetProperty("name").GetString() == "tipoData").GetProperty("schema");
+                check(dateType.GetProperty("default").GetString() == "vencimento" && dateType.GetProperty("enum").EnumerateArray().Select(x => x.GetString()).SequenceEqual(new[] { "vencimento", "cadastro" }), "Pagar: datas e padrao documentados.");
+                check(parameters.All(p => !p.TryGetProperty("required", out var required) || !required.GetBoolean()) && parameters.All(p => p.TryGetProperty("example", out _)), "Pagar: filtros opcionais com exemplos no Swagger.");
+                var properties = document.RootElement.GetProperty("components").GetProperty("schemas").GetProperty(dto).GetProperty("properties");
+                check(properties.EnumerateObject().Count() == fields && properties.EnumerateObject().All(p => p.Value.GetProperty("nullable").GetBoolean() && p.Value.GetProperty("description").GetString()!.Length > 0), "Pagar: todos os campos e nulos documentados.");
+                check(properties.GetProperty("vencimento").GetProperty("format").GetString() == (route == "contas-a-pagar" ? "date" : "date-time"), "Pagar: semantica de data do Power Query documentada.");
+                check(properties.GetProperty("codCentroCusto").GetProperty("type").GetString() == (route == "contas-a-pagar" ? "integer" : "string"), "Pagar: tipos distintos de codigos documentados.");
+                check(operation.GetProperty("responses").GetProperty("200").GetProperty("content").GetProperty("application/json").GetProperty("example").ValueKind == JsonValueKind.Array, "Pagar: exemplo de resposta e array.");
+                check(operation.GetProperty("description").GetString()!.Contains("Restricao obrigatoria de acesso: somente GrupoCentroCusto.Nome igual a fornecedores"), "Seguranca: restricao fixa documentada no Swagger.");
+                check(operation.GetProperty("responses").GetProperty("200").GetProperty("content").GetProperty("application/json").GetProperty("example").EnumerateArray()
+                    .All(item => string.Equals(item.GetProperty("grupoCentroCusto").GetString(), "fornecedores", StringComparison.OrdinalIgnoreCase)), "Seguranca: exemplos do Swagger nao mostram grupos fora do escopo permitido.");
+            }
             var receiptParameters = paths.GetProperty("/api/dashboard/recebimentos").GetProperty("get").GetProperty("parameters").EnumerateArray().ToArray();
             check(receiptParameters.Single(p => p.GetProperty("name").GetString() == "tipoData").GetProperty("schema").GetProperty("default").GetString() == "baixa", "OpenAPI deve documentar nomes camelCase e defaults.");
             check(document.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("Subgrupo").GetProperty("properties").GetProperty("departamentoCodigo").GetProperty("type").GetString() == "integer", "departamentoCodigo deve ser numerico no OpenAPI.");

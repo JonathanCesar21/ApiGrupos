@@ -66,7 +66,9 @@ var plans = new (string Name, DashboardCommand Command)[]
     ("entradas-a-confirmar", DashboardSql.EntradasConfirmar(new())), ("transferencias", DashboardSql.Transferencias(new())),
     ("ativacoes", DashboardSql.Ativacoes(Period())), ("referencias", DashboardSql.Referencias(new())),
     ("terceiros", thirds), ("vendas-agregado", DashboardSql.VendasAgregado(Period())),
-    ("entradas-agregado", DashboardSql.EntradasAgregado(Period()))
+    ("entradas-agregado", DashboardSql.EntradasAgregado(Period())),
+    ("contas-a-pagar", DashboardSql.ContasPagar(new())),
+    ("previsoes-pagar", DashboardSql.PrevisoesPagar(new()))
 };
 foreach (var (name, plan) in plans)
 {
@@ -86,7 +88,8 @@ var dtoTypes = new Dictionary<string, Type>
     ["vendedores"] = typeof(DashboardVendedor), ["entradas-a-confirmar"] = typeof(DashboardEntradaConfirmar),
     ["transferencias"] = typeof(DashboardTransferencia), ["ativacoes"] = typeof(DashboardAtivacao),
     ["referencias"] = typeof(DashboardReferencia), ["terceiros"] = typeof(DashboardTerceiro),
-    ["vendas-agregado"] = typeof(DashboardVendaAgregada), ["entradas-agregado"] = typeof(DashboardEntradaAgregada)
+    ["vendas-agregado"] = typeof(DashboardVendaAgregada), ["entradas-agregado"] = typeof(DashboardEntradaAgregada),
+    ["contas-a-pagar"] = typeof(DashboardContaPagar), ["previsoes-pagar"] = typeof(DashboardPrevisaoPagar)
 };
 foreach (var (name, plan) in plans)
 {
@@ -99,7 +102,8 @@ foreach (var (name, plan) in plans)
     Check(projected.SetEquals(writable), $"Colunas projetadas e DTO divergem em {name}: {string.Join(",", projected.Except(writable).Concat(writable.Except(projected)))}");
 }
 
-foreach (var file in new[] { Path.Combine("tests", "ApiGrupos.Dashboard", "fixtures.sql"), Path.Combine("scripts", "conferir-dashboard-esquema.sql") })
+foreach (var file in new[] { Path.Combine("tests", "ApiGrupos.Dashboard", "fixtures.sql"), Path.Combine("scripts", "conferir-dashboard-esquema.sql"),
+    Path.Combine("tests", "ApiGrupos.Dashboard", "pagar-fixtures.sql"), Path.Combine("scripts", "conferir-contas-pagar.sql") })
 foreach (var parser in new TSqlParser[] { new TSql90Parser(true), new TSql100Parser(true) })
 {
     parser.Parse(new StringReader(File.ReadAllText(Path.Combine(HttpSmoke.Root, file))), out var errors);
@@ -156,13 +160,14 @@ controller.ControllerContext = new() { HttpContext = new DefaultHttpContext() };
 controller.Request.QueryString = new QueryString("?page=1");
 Check(await controller.Titulos(new()) is BadRequestObjectResult, "Paginacao nao suportada deve ser rejeitada.");
 
+await PagarChecks.RunAsync(Check, Invalid);
 await HttpSmoke.RunAsync(args.Contains("--export-openapi"), Check);
 await SqlIntegration.RunAsync(args.Contains("--sql"), plans, Check);
 Console.WriteLine($"PASS: {checks} verificacoes dashboard (contratos, filtros, SQL, mapeamento, HTTP e autenticacao).");
 
 sealed class Functions : TSqlFragmentVisitor
 {
-    private static readonly HashSet<string> Allowed = new(StringComparer.OrdinalIgnoreCase) { "DATEADD", "DATEDIFF", "MIN", "SUM", "ROW_NUMBER" };
+    private static readonly HashSet<string> Allowed = new(StringComparer.OrdinalIgnoreCase) { "DATEADD", "DATEDIFF", "MIN", "SUM", "ROW_NUMBER", "LOWER" };
     public List<string> Errors { get; } = [];
     public override void ExplicitVisit(FunctionCall node)
     {
