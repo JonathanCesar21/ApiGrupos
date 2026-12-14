@@ -10,6 +10,12 @@ public class DashboardOpenApi : IOperationFilter
 {
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
+        if (context.MethodInfo.DeclaringType == typeof(RecebimentosCrediaristaController) &&
+            context.MethodInfo.Name == nameof(RecebimentosCrediaristaController.GetCapitalizacao))
+        {
+            CapitalizacaoOpenApi.Apply(operation, context);
+            return;
+        }
         if (context.MethodInfo.DeclaringType == typeof(SubgruposController))
         {
             var item = context.SchemaGenerator.GenerateSchema(typeof(Subgrupo), context.SchemaRepository);

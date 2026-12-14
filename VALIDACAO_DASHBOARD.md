@@ -1,5 +1,9 @@
 # Validação das ampliações Book Lojas
 
+Atualizacao de 14/12/2026, v1.3.9: consultas independentes de CReceber com filtro SQL por cliente, pagos/abertos/todos e resumo nominal. Suite local com 454 verificacoes, mais 9 cenarios de regressao SQL de CReceber, 9 de capitalizacao e 27 verificacoes de historico CRM. O executavel autocontido publicado para o pacote passou em 35 verificacoes HTTP, autenticacao, filtros e Swagger numa instancia isolada sem conexao SQL. Contrato e procedimentos em [docs/CONTAS_A_RECEBER.md](docs/CONTAS_A_RECEBER.md). A validacao no SQL Server do ERP continua pendente; o instalador precisa ser aplicado no servidor para disponibilizar as novas rotas aos consumidores.
+
+Atualizacao de 04/12/2026, v1.3.8: capitalizacao corrigida com STONE PIX/RV CARDS, sem CIELO, CHEQUE PRE pela data do pedido sem dupla contagem na baixa; alias `/api/dashboard/capitalizacao`. Contrato, reconciliacao e testes em [docs/CAPITALIZACAO.md](docs/CAPITALIZACAO.md). As contagens e afirmacoes sobre a lista anterior de 17 formas abaixo registram a entrega historica de novembro, anterior a essa correcao. Homologacao da nova consulta no SQL Server ERP continua pendente.
+
 Atualizacao de 30/11/2026: adicionadas as rotas `contas-a-pagar` e `previsoes-pagar`, com testes e OpenAPI atualizados. O contrato, os resultados desta ampliacao e as pendencias SQL estao em [docs/CONTAS_A_PAGAR.md](docs/CONTAS_A_PAGAR.md). As contagens abaixo registram a entrega original de 17/11/2026.
 
 Data: 17/11/2026. O operador informou que não há conexão de homologação e autorizou concluir a implementação com integração SQL pendente. **Não foi possível conferir o esquema real nem executar SELECTs no ERP.** Nenhuma credencial foi solicitada em texto, nenhuma tabela do ERP foi modificada e a API publicada não foi substituída.

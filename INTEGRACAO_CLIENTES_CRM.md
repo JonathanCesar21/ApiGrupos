@@ -1,8 +1,65 @@
 # Atualizacao da integracao de clientes CRM
 
-Pacote 1.3.5, de 22/10/2026. Inclui o campo `celular` do cadastro no retorno e na busca do CRM. Este guia tambem consolida o contrato dos indicadores implementados e validados na versao 1.3.3, a data de cadastro do cliente e os resultados da medicao de desempenho. Os calculos de historico permanecem os mesmos que foram medidos.
+Pacote 1.3.9, de 14/12/2026. Adiciona consultas de titulos e resumo de CReceber por cliente, independentes do dashboard. Preserva o campo `celular` da versao 1.3.5, os indicadores da versao 1.3.3, a data de cadastro e os resultados historicos da medicao de desempenho.
 
-O endpoint utilizado pelo CRM e `GET https://api.apiaob.com.br/api/clientes/crm`. A autenticacao usa o header `X-API-Key`. A resposta continua paginada, com `page`, `pageSize`, `total`, `totalPages` e `items`.
+Para cadastro e indicadores, o endpoint continua sendo `GET https://api.apiaob.com.br/api/clientes/crm`, com header `X-API-Key` e resposta paginada (`page`, `pageSize`, `total`, `totalPages`, `items`). As novas rotas de titulos retornam um array completo, e a de resumo retorna um objeto.
+
+## Migracao de fetchTitulos para a versao 1.3.9
+
+No CRM informado pelo operador, `src/lib/apigrupos.server.ts`, funcao `fetchTitulos`, chama `GET /api/recebimentos/crediarista/titulos`. Recomenda-se migrar historico, pagos e abertos por cliente para `GET /api/contas-receber/titulos`. Para cartoes de totais, usar `GET /api/contas-receber/resumo`, com os mesmos filtros. Esse arquivo TypeScript pertence ao CRM consumidor e nao esta neste repositorio da API.
+
+A rota antiga exclui titulos com mais de **70 dias de atraso em relacao ao dia atual do banco**, mesmo ao filtrar baixa ou pedido. A nova consulta todo o historico preservado de CReceber por cliente e filtra `codCli` no SQL. Nao e necessario buscar todos os clientes pelo dashboard para filtrar localmente. A melhora esperada e na completude e no volume transferido para consultas individuais; nao foi medido ganho de latencia em producao.
+
+**Antes de ativar a migracao, instalar a ApiGrupos 1.3.9 no servidor e reiniciar a API.** Gerar o instalador e fazer push nao atualizam o servidor automaticamente. Confirmar acesso autenticado as rotas no ambiente alvo. Nao usar fallback silencioso para a rota antiga quando a nova falhar, pois isso produziria historico parcial.
+
+| Necessidade | Request novo |
+|---|---|
+| Historico completo do cliente | `/api/contas-receber/titulos?codCli=445717&situacao=todos` |
+| Todas as parcelas pagas | `/api/contas-receber/titulos?codCli=445717&situacao=pagos` |
+| Todos os abertos, incluindo antigos | `/api/contas-receber/titulos?codCli=445717&situacao=abertos` |
+| Quantidades e valores nominais de pagos e abertos | `/api/contas-receber/resumo?codCli=445717&situacao=todos` |
+| Resumo apenas da forma Cartao Ao Barulho | `/api/contas-receber/resumo?codCli=445717&codFormaPgt=907` |
+
+Com `codCli`, omitir ambas as datas para todo o historico; se enviar periodo, nao ha limite de duracao para esse cliente. Sem `codCli`, enviar ambas as datas, com no maximo 120 dias inclusivos. Nao criar uma data inicial artificial para o historico individual. `loja` e `codFormaPgt` sao opcionais; `907` so deve restringir funcionalidades que pedem exclusivamente Cartao Ao Barulho, sem excluir as outras formas do historico geral.
+
+### Traducao dos parametros antigos
+
+| Filtro anterior | Filtro novo |
+|---|---|
+| `codCli`, `loja` | Manter os mesmos valores. |
+| `somentePagos=true` | `situacao=pagos`, com prioridade sobre somenteEmAberto. |
+| `somenteEmAberto=true`, sem somentePagos | `situacao=abertos`. |
+| Ambos falsos | `situacao=todos`. |
+| Ambos omitidos na chamada legada | Preservar a intencao anterior com `situacao=abertos`; a rota antiga tinha somenteEmAberto=true por padrao. Para uma tela de historico completo, definir todos explicitamente. |
+| `tipoData=vencimento` ou omitido | `tipoData=vencimento` (padrao). |
+| `tipoData=pedido` | `tipoData=pedido`. |
+| `tipoData=baixa`, `dtbaixa`, `pagamento` ou `quitacao` | `tipoData=baixa`. |
+| `dataInicio`, `dataFim` | Enviar juntas se o usuario escolher um periodo; dataFim e inclusiva. |
+| `page`, `pageSize` | Remover das novas rotas; ambas rejeitam paginacao com HTTP 400. |
+
+Nao enviar `somentePagos` nem `somenteEmAberto` nas novas rotas: pertencem ao contrato antigo e nao definem a situacao nova. O novo padrao e `situacao=todos`; trocar apenas a URL mudaria as chamadas que dependiam do padrao de abertos.
+
+### Contrato e dados complementares
+
+A listagem retorna diretamente um array com `codCli`, `pedido`, `parcela`, `nParcelas`, `loja`, `valor`, `dtVencimento`, `dtPedido`, `pago`, `dtBaixa`, `codFormaPgt` e `formaPagamento`, todos permitindo `null`. Nao esperar `items`. Preservar linhas repetidas da origem; pedido/parcela/loja nao sao uma chave unica confirmada.
+
+Nome do cliente, bairro, cidade, nascimento, sexo, grupo, limite, renda, idade, loja de cadastro e telefones nao fazem parte do titulo novo. Quando necessarios, usar o cadastro ja carregado ou `/api/clientes/crm?codCli=445717&incluirHistorico=false`. Em um adaptador de compatibilidade, mapear `codigo` para `codCli`, `nome` para `nomeCliente` e `loja` do cadastro para `lojaCadastro`. A `loja` do titulo e a empresa do titulo. Nao inventar dados cadastrais para preencher campos ausentes.
+
+O resumo retorna `qtdTitulos`, `qtdPagos`, `qtdEmAberto`, `qtdTitulosSemValor`, `valorNominalTotal`, `valorNominalPago`, `valorNominalEmAberto`, `primeiroVencimento`, `ultimoVencimento` e `ultimaBaixa`. Para comparar pagos e abertos, usar `situacao=todos` e os mesmos filtros de cliente, loja, forma e periodo da tela. Se qtdTitulosSemValor > 0, as somas abrangem apenas valores conhecidos: sinalizar total parcial.
+
+Aberto significa `Pago IS NULL`; pago significa `Pago IS NOT NULL`, incluindo `false`, conforme o ERP. Apos validar o contrato, classificar em TypeScript com `titulo.pago !== null`, sem truthiness. `dtBaixa` isoladamente nao define a situacao. Datas de negocio ISO preservam o dia/horario original, sem conversao UTC.
+
+Os valores sao nominais, sem apurar juros, descontos ou pagamentos parciais; nao rotular como valor efetivamente recebido. Limites/saldos globais continuam em `/api/clientes/crm`, que tambem considera CReceberCob. As novas rotas abrangem somente CReceber e nao substituem terceiros, historico comportamental ou indicadores de caixa/capitalizacao do dashboard.
+
+### Cache, erros e verificacao
+
+Manter X-API-Key e requests a ApiGrupos no servidor, inclusive em `apigrupos.server.ts`. Versionar ou invalidar caches antigos. A chave nova deve incluir cliente, situacao, loja, forma, tipoData e datas, distinguindo historico integral de periodo.
+
+Uma listagem vazia e valida. Erros HTTP 400/401/403/404/500/503/504 sao falhas de consulta, nao [] nem resumo zerado. Em sincronizacoes, substituir o conjunto consultado somente apos resposta completa e valida; por periodo, substituir apenas aquela particao. Preservar o dado anterior em caso de erro.
+
+Validar: historico antigo, abertos com mais de 70 dias, periodo maior que 120 dias de um cliente, pagos, Pago=false, nulos, vazio, erros HTTP, traducao de booleanos/aliases, cadastro complementar e cache por cliente/filtros. Com filtros iguais e qtdTitulosSemValor=0, conferir contagens e somas da lista contra o resumo com aritmetica decimal/centavos. Usar fixtures sinteticas para expectativas fixas de testes; uma consulta a um cliente real e uma fotografia que pode mudar com novas compras, baixas e correcoes no ERP.
+
+Contrato completo: [docs/CONTAS_A_RECEBER.md](docs/CONTAS_A_RECEBER.md). Prompt para CRM e outros consumidores: [docs/PROMPT_MIGRACAO_CRM_CRECEBER.md](docs/PROMPT_MIGRACAO_CRM_CRECEBER.md).
 
 ## Mudancas para o CRM
 
@@ -114,4 +171,4 @@ Em 19/10/2026, a consulta completa de 188.274 clientes, em duas paginas, teve me
 
 O CRM pode solicitar `incluirHistorico=false` quando precisar apenas dos dados basicos e saldos atuais. Para carregar os indicadores comportamentais, solicitar o historico e tratar o maior volume de dados por paginacao.
 
-Contrato completo em [DOCUMENTACAO_API.md](DOCUMENTACAO_API.md). Regras e amostras da medicao em [DESEMPENHO_CLIENTES_CRM.md](DESEMPENHO_CLIENTES_CRM.md). Os tres documentos acompanham o instalador 1.3.5.
+Contrato completo em [DOCUMENTACAO_API.md](DOCUMENTACAO_API.md). Regras e amostras da medicao em [DESEMPENHO_CLIENTES_CRM.md](DESEMPENHO_CLIENTES_CRM.md). O instalador 1.3.9 inclui esses documentos, o contrato de CReceber e o prompt de migracao.

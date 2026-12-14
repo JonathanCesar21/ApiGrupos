@@ -160,6 +160,8 @@ controller.ControllerContext = new() { HttpContext = new DefaultHttpContext() };
 controller.Request.QueryString = new QueryString("?page=1");
 Check(await controller.Titulos(new()) is BadRequestObjectResult, "Paginacao nao suportada deve ser rejeitada.");
 
+CapitalizacaoChecks.Run(Check);
+await ContasReceberChecks.RunAsync(Check, Invalid);
 await PagarChecks.RunAsync(Check, Invalid);
 await HttpSmoke.RunAsync(args.Contains("--export-openapi"), Check);
 await SqlIntegration.RunAsync(args.Contains("--sql"), plans, Check);

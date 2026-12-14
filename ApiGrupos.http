@@ -211,6 +211,36 @@ GET {{ApiGrupos_HostAddress}}/api/recebimentos/crediarista/titulos?dataInicio=20
 Accept: application/json
 X-API-Key: {{ApiGrupos_ApiKey}}
 
+### CReceber: historico completo do cliente, pagos e abertos
+
+GET {{ApiGrupos_HostAddress}}/api/contas-receber/titulos?codCli=445717
+Accept: application/json
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### CReceber: somente pagos, sem corte de data
+
+GET {{ApiGrupos_HostAddress}}/api/contas-receber/titulos?codCli=445717&situacao=pagos
+Accept: application/json
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### CReceber: somente abertos, incluindo antigos
+
+GET {{ApiGrupos_HostAddress}}/api/contas-receber/titulos?codCli=445717&situacao=abertos
+Accept: application/json
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### CReceber: quantidades e valores nominais de pagos e abertos
+
+GET {{ApiGrupos_HostAddress}}/api/contas-receber/resumo?codCli=445717
+Accept: application/json
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### CReceber: resumo somente da forma Cartao Ao Barulho
+
+GET {{ApiGrupos_HostAddress}}/api/contas-receber/resumo?codCli=445717&codFormaPgt=907
+Accept: application/json
+X-API-Key: {{ApiGrupos_ApiKey}}
+
 ###
 
 GET {{ApiGrupos_HostAddress}}/api/recebimentos/crediarista/clientes-resumo?dataInicio=2026-08-01&dataFim=2026-08-20&somenteEmAberto=true
@@ -238,6 +268,12 @@ X-API-Key: {{ApiGrupos_ApiKey}}
 ###
 
 GET {{ApiGrupos_HostAddress}}/api/recebimentos/crediarista/capitalizacao?dataInicio=2026-01-01&dataFim=2026-01-31
+Accept: application/json
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+###
+
+GET {{ApiGrupos_HostAddress}}/api/dashboard/capitalizacao?dataInicio=2026-11-01&dataFim=2026-11-30&loja=4
 Accept: application/json
 X-API-Key: {{ApiGrupos_ApiKey}}
 

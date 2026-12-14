@@ -12,26 +12,6 @@ public class RecebimentosCrediaristaController : ControllerBase
 {
     private const int CommandTimeoutSeconds = 60;
     private const int MaxPeriodoDias = 120;
-    private static readonly string[] FormasCapitalizacao =
-    [
-        "PIX",
-        "CHEQUE A VISTA",
-        " DINHEIRO",
-        "MAQ STONE 02-06X",
-        "MAQ STONE 07-12X",
-        "MAQ STONE 02-06X ELO",
-        "MAQ STONE CRED ELO",
-        "MAQ STONE CREDITO",
-        "MAQ STONE DEBITO",
-        "MAQ STONE DEBITO ELO",
-        "ENTRADA",
-        "CARTAO ECOMMERCE",
-        "CONVENIOS CARD",
-        "MAQ STONE 07-12X ELO",
-        "VALECON",
-        "SOROCRED 01-07X",
-        "CHEQUE PRÉ"
-    ];
     private readonly ConnectionStringProvider _connectionStringProvider;
 
     public RecebimentosCrediaristaController(ConnectionStringProvider connectionStringProvider)
@@ -40,6 +20,8 @@ public class RecebimentosCrediaristaController : ControllerBase
     }
 
     [HttpGet("capitalizacao")]
+    [HttpGet("/api/dashboard/capitalizacao")]
+    [ProducesResponseType(typeof(List<CapitalizacaoItem>), StatusCodes.Status200OK)]
     public async Task<ActionResult> GetCapitalizacao(
         [FromQuery] DateTime? dataInicio,
         [FromQuery] DateTime? dataFim,
@@ -62,57 +44,18 @@ public class RecebimentosCrediaristaController : ControllerBase
                     "Credenciais do banco nao configuradas. Acesse /configuracao para informar usuario e senha.");
             }
 
-            var recebimentos = new List<CapitalizacaoRecebimento>();
-            var formaParameters = FormasCapitalizacao
-                .Select((_, index) => $"@Forma{index}")
-                .ToArray();
+            var recebimentos = new List<CapitalizacaoItem>();
 
             await using var connection = new SqlConnection(connectionString);
             await connection.OpenAsync(cancellationToken);
 
-            var sql = $"""
-                SELECT
-                    c.FormaPagto AS CodFormaPagamento,
-                    fp.Forma AS FormaPagamento,
-                    fp.Tipo,
-                    c.Operador,
-                    c.Valor,
-                    c.vlpago,
-                    c.Baixa,
-                    c.Empresa AS Loja,
-                    c.EmpresaRec AS LojaRecebimento,
-                    c.Vencimento,
-                    c.Pedido
-                FROM ContaReceber c
-                JOIN FormaPG fp
-                    ON c.FormaPagto = fp.codforma
-                WHERE c.Baixa >= @DataInicio
-                  AND c.Baixa < @DataFimExclusivo
-                  AND fp.Forma IN ({string.Join(", ", formaParameters)})
-                  AND (c.Pedido IS NULL OR c.Pedido <> @PedidoExcluido)
-                  {GetLojaFilter(loja)}
-                  {GetLojaRecebimentoFilter(lojaRecebimento)}
-                  {GetClienteFilter(codCli)}
-                ORDER BY c.Baixa, c.Empresa, c.EmpresaRec, c.Pedido
-                """;
-
-            await using var command = new SqlCommand(sql, connection)
+            var plan = CapitalizacaoSql.Build(filtros.Inicio, filtros.FimExclusivo, loja, lojaRecebimento, codCli);
+            await using var command = new SqlCommand(plan.Sql, connection)
             {
                 CommandTimeout = CommandTimeoutSeconds
             };
 
-            AddCommonParameters(command, filtros, loja, codCli);
-            command.Parameters.Add("@PedidoExcluido", SqlDbType.VarChar, 20).Value = "REC AG.";
-
-            for (var index = 0; index < FormasCapitalizacao.Length; index++)
-            {
-                command.Parameters.Add(formaParameters[index], SqlDbType.VarChar, 100).Value = FormasCapitalizacao[index];
-            }
-
-            if (lojaRecebimento.HasValue)
-            {
-                command.Parameters.Add("@LojaRecebimento", SqlDbType.Int).Value = lojaRecebimento.Value;
-            }
+            command.Parameters.AddRange(plan.Parameters.ToArray());
 
             await using var reader = await command.ExecuteReaderAsync(
                 CommandBehavior.SequentialAccess,
@@ -120,20 +63,7 @@ public class RecebimentosCrediaristaController : ControllerBase
 
             while (await reader.ReadAsync(cancellationToken))
             {
-                recebimentos.Add(new CapitalizacaoRecebimento
-                {
-                    CodFormaPagamento = ReadInt32(reader, 0),
-                    FormaPagamento = ReadString(reader, 1),
-                    Tipo = ReadString(reader, 2),
-                    Operador = ReadString(reader, 3),
-                    Valor = ReadDecimal(reader, 4),
-                    Vlpago = ReadDecimal(reader, 5),
-                    Baixa = ReadDateTime(reader, 6),
-                    Loja = ReadInt32(reader, 7),
-                    LojaRecebimento = ReadInt32(reader, 8),
-                    Vencimento = ReadDateTime(reader, 9),
-                    Pedido = ReadString(reader, 10)
-                });
+                recebimentos.Add(DashboardReader.Read<CapitalizacaoItem>(reader));
             }
 
             return Ok(recebimentos);

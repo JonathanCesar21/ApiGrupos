@@ -1,5 +1,13 @@
 # Documentacao da API ApiGrupos
 
+## Consultas de CReceber por cliente — 14/12/2026, instalador 1.3.9
+
+Adicionadas `GET /api/contas-receber/titulos` e `GET /api/contas-receber/resumo`, independentes do dashboard. Filtros `codCli`, `situacao=todos/pagos/abertos`, `loja`, `codFormaPgt` e periodo opcional por vencimento/pedido/baixa. Com `codCli`, consultam todo o historico, sem corte de 70 dias nem limite de duracao do periodo. Sem cliente, exigem periodo de ate 120 dias. O resumo calcula quantidades e valores nominais dos pagos e abertos diretamente no SQL. [Contrato](docs/CONTAS_A_RECEBER.md), [migracao do CRM](INTEGRACAO_CLIENTES_CRM.md) e [prompt pronto](docs/PROMPT_MIGRACAO_CRM_CRECEBER.md). Instalar a versao 1.3.9 e reiniciar a API no ambiente alvo antes de ativar os consumidores.
+
+## Capitalizacao — 04/12/2026, instalador 1.3.8
+
+Corrigidas `/api/recebimentos/crediarista/capitalizacao` e sua nova rota equivalente `/api/dashboard/capitalizacao`: MAQ STONE PIX e RV CARDS incluidos; formas CIELO excluidas. CHEQUE PRE entra por DtPedido de CReceber, pago ou nao, com venda vinculada por pedido/loja, sem somar novamente na baixa. Demais formas continuam por Baixa de ContaReceber. Somar `valorCapitalizacao` e usar `dataCapitalizacao` no calendario. Contrato, filtros e ajuste do Power BI: [Capitalizacao](docs/CAPITALIZACAO.md).
+
 ## Contas a pagar e previsoes — 30/11/2026
 
 Adicionadas `GET /api/dashboard/contas-a-pagar` (CPagar/Despesas, desde 2017) e `GET /api/dashboard/previsoes-pagar` (ItemPrevisao, desde 2023), conforme os SQLs do Power BI. Ambas aceitam periodo opcional por vencimento/cadastro, loja, fornecedor, centro e grupo de centro de custo. Despesas aceita tambem forma de pagamento e pago=true/false/nulo; Previsoes aceita tipo=true/false. Sem pago/tipo, incluem todos os valores, inclusive nulos. Mantem INNER JOINs, nulos, arrays completos e autenticacao existente.
@@ -33,7 +41,7 @@ Foram implementadas 12 rotas separadas em `/api/dashboard/*`, sem alterar as reg
 
 Todas as rotas novas retornam arrays completos; nao aceitam `page`/`pageSize` (400), pois nao foram confirmadas chaves estaveis para paginar os fatos. Periodos de eventos e periodos opcionais de titulos tem limite de 120 dias inclusivos. Fotografias permitem omitir ambas as datas. DataFim e inclusiva, datas ISO sem deslocamento UTC, valores/quantidades decimais e nulos preservados. Timeout SQL de 60 s, com cancelamento. Essas regras sao especificas das rotas novas; os limites legados abaixo permanecem.
 
-A capitalizacao do dashboard usa a fonte completa nova e a lista de 19 formas documentada no guia Lovable. A rota de capitalizacao legada conserva suas 17 formas e seu comportamento anterior. Para terceiros do PBIX, preferir `/api/dashboard/terceiros`: o INNER JOIN e o campo nomeCobranca nao foram introduzidos silenciosamente na rota de cobranca existente.
+Desde a versao 1.3.8, a capitalizacao do dashboard usa `/api/dashboard/capitalizacao`, com a mesma regra da rota de capitalizacao anterior agora corrigida. A fonte `/api/dashboard/recebimentos` permanece completa para os indicadores de recebimento real. Para terceiros do PBIX, preferir `/api/dashboard/terceiros`: o INNER JOIN e o campo nomeCobranca nao foram introduzidos silenciosamente na rota de cobranca existente.
 
 ## Visao geral
 
@@ -885,29 +893,29 @@ Antes da agregacao, a consulta aplica a mesma deduplicacao por `ROW_NUMBER()` us
 
 ### `GET /api/recebimentos/crediarista/capitalizacao`
 
-Retorna os recebimentos baixados usados no calculo de capitalizacao. O periodo e filtrado pela data de `Baixa`, sem a restricao de 70 dias aplicada ao endpoint de cobranca de titulos.
+Tambem disponivel em `GET /api/dashboard/capitalizacao`. Retorna a capitalizacao, sem corte de 70 dias: recebimentos por `Baixa` e CHEQUE PRE por `DtPedido`, mesmo sem baixa. Cheques exigem venda pelo par pedido/loja e nao sao somados novamente quando baixados. [Contrato e exemplos completos](docs/CAPITALIZACAO.md).
 
-As formas de pagamento seguem a medida DAX de capitalizacao:
+As 19 formas de pagamento da regra atual sao:
 
 ```text
 PIX, CHEQUE A VISTA,  DINHEIRO, MAQ STONE 02-06X,
 MAQ STONE 07-12X, MAQ STONE 02-06X ELO, MAQ STONE CRED ELO,
 MAQ STONE CREDITO, MAQ STONE DEBITO, MAQ STONE DEBITO ELO,
 ENTRADA, CARTAO ECOMMERCE, CONVENIOS CARD, MAQ STONE 07-12X ELO,
-VALECON, SOROCRED 01-07X, CHEQUE PRÉ
+VALECON, SOROCRED 01-07X, CHEQUE PRÉ, MAQ STONE PIX, RV CARDS
 ```
 
-Registros com `Pedido = REC AG.` são excluidos. Pedidos nulos sao mantidos.
+Formas CIELO e registros com `Pedido = REC AG.` sao excluidos. Pedidos nulos dos recebimentos sao mantidos; cheques exigem vinculo com venda.
 
 Parametros:
 
 | Parametro | Obrigatorio | Descricao |
 |---|---|---|
-| `dataInicio` | sim | Primeiro dia de `Baixa` incluido, no formato `YYYY-MM-DD`. |
-| `dataFim` | sim | Ultimo dia de `Baixa` incluido, no formato `YYYY-MM-DD`. |
-| `loja` | nao | Filtra por `ContaReceber.Empresa`. |
-| `lojaRecebimento` | nao | Filtra por `ContaReceber.EmpresaRec`. |
-| `codCli` | nao | Filtra por `ContaReceber.CodCli`. |
+| `dataInicio` | sim | Primeiro dia de capitalizacao incluido, no formato `YYYY-MM-DD`. |
+| `dataFim` | sim | Ultimo dia de capitalizacao incluido, no formato `YYYY-MM-DD`. Maximo de 120 dias. |
+| `loja` | nao | Empresa nas duas origens. |
+| `lojaRecebimento` | nao | EmpresaRec dos recebimentos; exclui cheques da fonte CReceber. Para o total da loja, usar apenas loja. |
+| `codCli` | nao | CodCli nas duas origens. |
 
 Exemplo para janeiro de 2026:
 
@@ -915,7 +923,7 @@ Exemplo para janeiro de 2026:
 GET /api/recebimentos/crediarista/capitalizacao?dataInicio=2026-01-01&dataFim=2026-01-31
 ```
 
-Para reproduzir a medida `Capitalização (base)`, some `vlpago` dos itens retornados. O endpoint ja aplica o filtro de formas de pagamento e a exclusao de `REC AG.`.
+Para o indicador de capitalizacao, some `valorCapitalizacao` e use `dataCapitalizacao` no calendario. `vlpago` permanece como alias de compatibilidade nesta rota, inclusive para cheques ainda nao recebidos. A regra ja e aplicada no servidor; nao reaplicar a lista antiga do DAX.
 
 Campos retornados:
 
@@ -924,12 +932,15 @@ Campos retornados:
 | `codFormaPagamento` | Codigo da forma de pagamento. |
 | `formaPagamento` | Nome da forma de pagamento. |
 | `tipo` | Tipo da forma de pagamento. |
-| `operador` | Operador do recebimento. |
-| `valor` | Valor original do recebimento. |
-| `vlpago` | Valor efetivamente pago, usado na capitalizacao. |
-| `baixa` | Data da baixa. |
+| `operador` | Operador do recebimento; nulo nos cheques. |
+| `valor` | Valor original do recebimento/titulo. |
+| `vlpago` | Alias do valor de capitalizacao nesta rota; nao comprova baixa de cheque. |
+| `valorCapitalizacao` | Valor a somar no indicador. |
+| `dataCapitalizacao` | Baixa dos recebimentos ou DtPedido dos cheques. |
+| `origemCapitalizacao` | recebimento ou cheque-pre. |
+| `baixa` | Baixa real, inclusive nula ou fora do periodo. |
 | `loja` | Empresa do titulo. |
-| `lojaRecebimento` | Empresa onde o recebimento foi registrado. |
+| `lojaRecebimento` | Empresa onde o recebimento foi registrado; nula nos cheques. |
 | `vencimento` | Data de vencimento. |
 | `pedido` | Pedido relacionado. |
 

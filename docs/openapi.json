@@ -617,6 +617,580 @@
         }
       }
     },
+    "/api/contas-receber/titulos": {
+      "get": {
+        "tags": [
+          "ContasReceber"
+        ],
+        "summary": "Titulos pagos e abertos de CReceber, com historico completo por cliente.",
+        "description": "Consulta independente do dashboard. X-API-Key obrigatoria. Com codCli, datas sao opcionais e nao ha limite de dias, nem corte de 70 dias ou data inicial de negocio. Sem codCli, informar periodo de ate 120 dias inclusivos. Informar ambas as datas ou nenhuma; tipoData=vencimento por padrao. situacao=todos por padrao; pagos usa Pago IS NOT NULL (incluindo false), abertos usa Pago IS NULL. Valor e o valor nominal de CReceber, sem juros/descontos de recebimento e sem CReceberCob. Timeout SQL de 60 segundos, com cancelamento. page/pageSize retornam 400. Retorna array completo, [] sem resultados. Nulos e datas de negocio sem conversao UTC preservados. A descricao de FormaPG e agregada por codigo, sem excluir nem multiplicar titulos; se houver nomes divergentes para o mesmo codigo, usa MAX(Forma).",
+        "parameters": [
+          {
+            "name": "codCli",
+            "in": "query",
+            "description": "Codigo positivo do cliente. Permite consultar todo o historico sem datas ou com periodo de qualquer duracao.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 445717
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Filtro exato por CReceber.Empresa.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codFormaPgt",
+            "in": "query",
+            "description": "Filtro exato por CReceber.FormaPagto; por exemplo, 907 para Cartao Ao Barulho.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo YYYY-MM-DD; informar junto com dataFim. Minimo tecnico do SQL datetime: 1753-01-01.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo YYYY-MM-DD; informar junto com dataInicio. Maximo: 9999-12-30.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "tipoData",
+            "in": "query",
+            "description": "Campo usado no periodo: vencimento (padrao), pedido ou baixa.",
+            "schema": {
+              "enum": [
+                "vencimento",
+                "pedido",
+                "baixa"
+              ],
+              "type": "string",
+              "default": "vencimento"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "todos (padrao), pagos (Pago IS NOT NULL) ou abertos (Pago IS NULL). Baixa nao define a situacao.",
+            "schema": {
+              "enum": [
+                "todos",
+                "pagos",
+                "abertos"
+              ],
+              "type": "string",
+              "default": "todos"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTitulo"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTitulo"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTitulo"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          }
+        }
+      }
+    },
+    "/api/contasreceber/titulos": {
+      "get": {
+        "tags": [
+          "ContasReceber"
+        ],
+        "summary": "Titulos pagos e abertos de CReceber, com historico completo por cliente.",
+        "description": "Consulta independente do dashboard. X-API-Key obrigatoria. Com codCli, datas sao opcionais e nao ha limite de dias, nem corte de 70 dias ou data inicial de negocio. Sem codCli, informar periodo de ate 120 dias inclusivos. Informar ambas as datas ou nenhuma; tipoData=vencimento por padrao. situacao=todos por padrao; pagos usa Pago IS NOT NULL (incluindo false), abertos usa Pago IS NULL. Valor e o valor nominal de CReceber, sem juros/descontos de recebimento e sem CReceberCob. Timeout SQL de 60 segundos, com cancelamento. page/pageSize retornam 400. Retorna array completo, [] sem resultados. Nulos e datas de negocio sem conversao UTC preservados. A descricao de FormaPG e agregada por codigo, sem excluir nem multiplicar titulos; se houver nomes divergentes para o mesmo codigo, usa MAX(Forma).",
+        "parameters": [
+          {
+            "name": "codCli",
+            "in": "query",
+            "description": "Codigo positivo do cliente. Permite consultar todo o historico sem datas ou com periodo de qualquer duracao.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 445717
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Filtro exato por CReceber.Empresa.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codFormaPgt",
+            "in": "query",
+            "description": "Filtro exato por CReceber.FormaPagto; por exemplo, 907 para Cartao Ao Barulho.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo YYYY-MM-DD; informar junto com dataFim. Minimo tecnico do SQL datetime: 1753-01-01.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo YYYY-MM-DD; informar junto com dataInicio. Maximo: 9999-12-30.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "tipoData",
+            "in": "query",
+            "description": "Campo usado no periodo: vencimento (padrao), pedido ou baixa.",
+            "schema": {
+              "enum": [
+                "vencimento",
+                "pedido",
+                "baixa"
+              ],
+              "type": "string",
+              "default": "vencimento"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "todos (padrao), pagos (Pago IS NOT NULL) ou abertos (Pago IS NULL). Baixa nao define a situacao.",
+            "schema": {
+              "enum": [
+                "todos",
+                "pagos",
+                "abertos"
+              ],
+              "type": "string",
+              "default": "todos"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTitulo"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTitulo"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTitulo"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          }
+        }
+      }
+    },
+    "/api/contas-receber/resumo": {
+      "get": {
+        "tags": [
+          "ContasReceber"
+        ],
+        "summary": "Resumo de pagos e abertos de CReceber.",
+        "description": "Consulta independente do dashboard. X-API-Key obrigatoria. Com codCli, datas sao opcionais e nao ha limite de dias, nem corte de 70 dias ou data inicial de negocio. Sem codCli, informar periodo de ate 120 dias inclusivos. Informar ambas as datas ou nenhuma; tipoData=vencimento por padrao. situacao=todos por padrao; pagos usa Pago IS NOT NULL (incluindo false), abertos usa Pago IS NULL. Valor e o valor nominal de CReceber, sem juros/descontos de recebimento e sem CReceberCob. Timeout SQL de 60 segundos, com cancelamento. page/pageSize retornam 400. Retorna um objeto agregado sobre os mesmos filtros dos titulos. Soma somente valores conhecidos; qtdTitulosSemValor informa titulos excluidos das somas por Valor NULL. Sem resultados, contagens e somas sao zero e datas sao null.",
+        "parameters": [
+          {
+            "name": "codCli",
+            "in": "query",
+            "description": "Codigo positivo do cliente. Permite consultar todo o historico sem datas ou com periodo de qualquer duracao.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 445717
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Filtro exato por CReceber.Empresa.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codFormaPgt",
+            "in": "query",
+            "description": "Filtro exato por CReceber.FormaPagto; por exemplo, 907 para Cartao Ao Barulho.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo YYYY-MM-DD; informar junto com dataFim. Minimo tecnico do SQL datetime: 1753-01-01.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo YYYY-MM-DD; informar junto com dataInicio. Maximo: 9999-12-30.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "tipoData",
+            "in": "query",
+            "description": "Campo usado no periodo: vencimento (padrao), pedido ou baixa.",
+            "schema": {
+              "enum": [
+                "vencimento",
+                "pedido",
+                "baixa"
+              ],
+              "type": "string",
+              "default": "vencimento"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "todos (padrao), pagos (Pago IS NOT NULL) ou abertos (Pago IS NULL). Baixa nao define a situacao.",
+            "schema": {
+              "enum": [
+                "todos",
+                "pagos",
+                "abertos"
+              ],
+              "type": "string",
+              "default": "todos"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContasReceberResumo"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContasReceberResumo"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContasReceberResumo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          }
+        }
+      }
+    },
+    "/api/contasreceber/resumo": {
+      "get": {
+        "tags": [
+          "ContasReceber"
+        ],
+        "summary": "Resumo de pagos e abertos de CReceber.",
+        "description": "Consulta independente do dashboard. X-API-Key obrigatoria. Com codCli, datas sao opcionais e nao ha limite de dias, nem corte de 70 dias ou data inicial de negocio. Sem codCli, informar periodo de ate 120 dias inclusivos. Informar ambas as datas ou nenhuma; tipoData=vencimento por padrao. situacao=todos por padrao; pagos usa Pago IS NOT NULL (incluindo false), abertos usa Pago IS NULL. Valor e o valor nominal de CReceber, sem juros/descontos de recebimento e sem CReceberCob. Timeout SQL de 60 segundos, com cancelamento. page/pageSize retornam 400. Retorna um objeto agregado sobre os mesmos filtros dos titulos. Soma somente valores conhecidos; qtdTitulosSemValor informa titulos excluidos das somas por Valor NULL. Sem resultados, contagens e somas sao zero e datas sao null.",
+        "parameters": [
+          {
+            "name": "codCli",
+            "in": "query",
+            "description": "Codigo positivo do cliente. Permite consultar todo o historico sem datas ou com periodo de qualquer duracao.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 445717
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Filtro exato por CReceber.Empresa.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codFormaPgt",
+            "in": "query",
+            "description": "Filtro exato por CReceber.FormaPagto; por exemplo, 907 para Cartao Ao Barulho.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo YYYY-MM-DD; informar junto com dataFim. Minimo tecnico do SQL datetime: 1753-01-01.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo YYYY-MM-DD; informar junto com dataInicio. Maximo: 9999-12-30.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "tipoData",
+            "in": "query",
+            "description": "Campo usado no periodo: vencimento (padrao), pedido ou baixa.",
+            "schema": {
+              "enum": [
+                "vencimento",
+                "pedido",
+                "baixa"
+              ],
+              "type": "string",
+              "default": "vencimento"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "todos (padrao), pagos (Pago IS NOT NULL) ou abertos (Pago IS NULL). Baixa nao define a situacao.",
+            "schema": {
+              "enum": [
+                "todos",
+                "pagos",
+                "abertos"
+              ],
+              "type": "string",
+              "default": "todos"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContasReceberResumo"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContasReceberResumo"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContasReceberResumo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          }
+        }
+      }
+    },
     "/api/contasreceberterceiros/titulos": {
       "get": {
         "tags": [
@@ -2440,10 +3014,13 @@
         "tags": [
           "RecebimentosCrediarista"
         ],
+        "summary": "Capitalizacao com STONE PIX, RV CARDS e CHEQUE PRE; sem formas CIELO.",
+        "description": "19 formas elegiveis. Demais pagamentos por Baixa em ContaReceber; CHEQUE PRE por DtPedido em CReceber, pago ou nao, vinculado a uma venda pelo par pedido/loja. Cheques nao sao somados novamente pela baixa. Periodo obrigatorio de ate 120 dias, dataFim inclusiva. Somar valorCapitalizacao (vlpago e alias de compatibilidade nesta rota). Agrupar por dataCapitalizacao; baixa permanece a data real, inclusive nula ou fora do periodo. lojaRecebimento restringe aos recebimentos e exclui os cheques desta fonte. Pedido REC AG. excluido. A fonte completa /api/dashboard/recebimentos conserva todas as formas e somente baixas reais.",
         "parameters": [
           {
             "name": "dataInicio",
             "in": "query",
+            "required": true,
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -2452,6 +3029,7 @@
           {
             "name": "dataFim",
             "in": "query",
+            "required": true,
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -2468,6 +3046,7 @@
           {
             "name": "lojaRecebimento",
             "in": "query",
+            "description": "Filtra a loja real de recebimento; exclui CHEQUE PRE, cuja fonte CReceber nao informa essa loja. Para capitalizacao completa da loja use loja.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -2484,7 +3063,118 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CapitalizacaoItem"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CapitalizacaoItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CapitalizacaoItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dashboard/capitalizacao": {
+      "get": {
+        "tags": [
+          "RecebimentosCrediarista"
+        ],
+        "summary": "Capitalizacao com STONE PIX, RV CARDS e CHEQUE PRE; sem formas CIELO.",
+        "description": "19 formas elegiveis. Demais pagamentos por Baixa em ContaReceber; CHEQUE PRE por DtPedido em CReceber, pago ou nao, vinculado a uma venda pelo par pedido/loja. Cheques nao sao somados novamente pela baixa. Periodo obrigatorio de ate 120 dias, dataFim inclusiva. Somar valorCapitalizacao (vlpago e alias de compatibilidade nesta rota). Agrupar por dataCapitalizacao; baixa permanece a data real, inclusive nula ou fora do periodo. lojaRecebimento restringe aos recebimentos e exclui os cheques desta fonte. Pedido REC AG. excluido. A fonte completa /api/dashboard/recebimentos conserva todas as formas e somente baixas reais.",
+        "parameters": [
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "lojaRecebimento",
+            "in": "query",
+            "description": "Filtra a loja real de recebimento; exclui CHEQUE PRE, cuja fonte CReceber nao informa essa loja. Para capitalizacao completa da loja use loja.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codCli",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CapitalizacaoItem"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CapitalizacaoItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CapitalizacaoItem"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2990,6 +3680,197 @@
   },
   "components": {
     "schemas": {
+      "CapitalizacaoItem": {
+        "type": "object",
+        "properties": {
+          "codFormaPagamento": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "formaPagamento": {
+            "type": "string",
+            "nullable": true
+          },
+          "tipo": {
+            "type": "string",
+            "nullable": true
+          },
+          "operador": {
+            "type": "string",
+            "description": "Operador do recebimento; nulo nos titulos CHEQUE PRE.",
+            "nullable": true
+          },
+          "valor": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "vlpago": {
+            "type": "number",
+            "description": "Alias de valorCapitalizacao nesta rota para compatibilidade. Para CHEQUE PRE nao comprova pagamento.",
+            "format": "double",
+            "nullable": true
+          },
+          "baixa": {
+            "type": "string",
+            "description": "Baixa real, preservada inclusive nula; nao usar como calendario da capitalizacao.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "loja": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lojaRecebimento": {
+            "type": "integer",
+            "description": "EmpresaRec dos recebimentos; nula nos titulos CHEQUE PRE.",
+            "format": "int32",
+            "nullable": true
+          },
+          "vencimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pedido": {
+            "type": "string",
+            "nullable": true
+          },
+          "dataCapitalizacao": {
+            "type": "string",
+            "description": "Baixa dos recebimentos; DtPedido do CHEQUE PRE. Usar no calendario do indicador.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "origemCapitalizacao": {
+            "type": "string",
+            "description": "recebimento ou cheque-pre. Cheques vem de CReceber e podem estar sem baixa.",
+            "nullable": true
+          },
+          "valorCapitalizacao": {
+            "type": "number",
+            "description": "Valor a somar. Recebimentos: vlpago original. CHEQUE PRE: Valor do titulo, independentemente de baixa.",
+            "format": "double",
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContaReceberTitulo": {
+        "type": "object",
+        "properties": {
+          "codCli": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "pedido": {
+            "type": "string",
+            "nullable": true
+          },
+          "parcela": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "nParcelas": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "loja": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "valor": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "dtVencimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dtPedido": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pago": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "dtBaixa": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "codFormaPgt": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "formaPagamento": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContasReceberResumo": {
+        "type": "object",
+        "properties": {
+          "qtdTitulos": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "qtdPagos": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "qtdEmAberto": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "qtdTitulosSemValor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "valorNominalTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "valorNominalPago": {
+            "type": "number",
+            "format": "double"
+          },
+          "valorNominalEmAberto": {
+            "type": "number",
+            "format": "double"
+          },
+          "primeiroVencimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ultimoVencimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ultimaBaixa": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CredenciaisRequest": {
         "type": "object",
         "properties": {

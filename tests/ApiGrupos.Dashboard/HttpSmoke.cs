@@ -52,14 +52,16 @@ internal static class HttpSmoke
             }
             check(ready, "API isolada nao iniciou.");
             using (var unauthorized = await client.GetAsync("/api/dashboard/titulos")) check(unauthorized.StatusCode == HttpStatusCode.Unauthorized, "X-API-Key continua obrigatoria.");
-            foreach (var route in new[] { "contas-a-pagar", "previsoes-pagar" })
+            foreach (var route in new[] { "contas-a-pagar", "previsoes-pagar", "capitalizacao" })
             {
                 using var unauthorized = await client.GetAsync("/api/dashboard/" + route);
                 check(unauthorized.StatusCode == HttpStatusCode.Unauthorized, "Pagar: X-API-Key obrigatoria em " + route);
             }
             client.DefaultRequestHeaders.Add("X-API-Key", key);
+            await ContasReceberChecks.HttpAsync(client, check);
             var valid = new[]
             {
+                "capitalizacao?dataInicio=2026-11-01&dataFim=2026-11-30&loja=4",
                 "recebimentos?dataInicio=2026-06-10&dataFim=2026-06-15", "titulos", "metas-lojas", "metas-vendedores", "vendedores",
                 "entradas-a-confirmar", "transferencias", "ativacoes?dataInicio=2026-06-10&dataFim=2026-06-15", "referencias",
                 "terceiros?dataInicio=2026-06-10&dataFim=2026-06-15&status=0", "vendas-agregado?dataInicio=2026-06-10&dataFim=2026-06-15",
@@ -77,6 +79,8 @@ internal static class HttpSmoke
             }
             foreach (var path in new[]
             {
+                "capitalizacao", "capitalizacao?dataInicio=2026-11-30&dataFim=2026-11-01",
+                "capitalizacao?dataInicio=2026-01-01&dataFim=2026-05-01",
                 "recebimentos", "titulos?tipoData=invalido", "titulos?situacao=invalida", "titulos?page=1", "metas-lojas?mes=13",
                 "metas-vendedores?ano=2021", "vendedores?loja=-1", "vendedores?loja=abc", "entradas-a-confirmar?dataInicio=2026-06-10",
                 "transferencias?tipoTransferencia=invalido", "referencias?referencia=" + new string('x', 201),
@@ -111,8 +115,16 @@ internal static class HttpSmoke
             check(swagger.IsSuccessStatusCode, "Geracao OpenAPI falhou.");
             var specification = await swagger.Content.ReadAsStringAsync();
             using var document = JsonDocument.Parse(specification);
+            ContasReceberChecks.OpenApi(document.RootElement, check);
             var paths = document.RootElement.GetProperty("paths");
-            check(paths.EnumerateObject().Count(p => p.Name.StartsWith("/api/dashboard/")) == 14, "OpenAPI deve conter as 14 rotas dashboard.");
+            check(paths.EnumerateObject().Count(p => p.Name.StartsWith("/api/dashboard/")) == 15, "OpenAPI deve conter as 15 rotas dashboard.");
+            var capitalizacao = paths.GetProperty("/api/dashboard/capitalizacao").GetProperty("get");
+            check(capitalizacao.GetProperty("description").GetString()!.Contains("Cheques nao sao somados novamente pela baixa") &&
+                capitalizacao.GetProperty("parameters").EnumerateArray().Where(p => p.GetProperty("name").GetString() is "dataInicio" or "dataFim")
+                    .All(p => p.GetProperty("required").GetBoolean()), "Capitalizacao: regra e periodo obrigatorio no Swagger.");
+            var capitalFields = document.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("CapitalizacaoItem").GetProperty("properties");
+            check(capitalFields.TryGetProperty("valorCapitalizacao", out _) && capitalFields.TryGetProperty("dataCapitalizacao", out _) &&
+                capitalFields.GetProperty("baixa").GetProperty("nullable").GetBoolean(), "Capitalizacao: valor, calendario e baixa nula no contrato.");
             foreach (var (route, dto, fields) in new[] { ("contas-a-pagar", "DashboardContaPagar", 16), ("previsoes-pagar", "DashboardPrevisaoPagar", 10) })
             {
                 var operation = paths.GetProperty("/api/dashboard/" + route).GetProperty("get");

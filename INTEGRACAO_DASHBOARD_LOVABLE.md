@@ -6,6 +6,8 @@ OpenAPI completo: [docs/openapi.json](docs/openapi.json). Execução e pendênci
 
 ## Transporte, filtros e tipos
 
+Para telas de historico e totais de **um cliente**, a versao 1.3.9 adiciona `/api/contas-receber/titulos` e `/api/contas-receber/resumo`, com codCli no SQL e historico integral sem corte de 70 dias. [Contrato](docs/CONTAS_A_RECEBER.md), [migracao CRM](INTEGRACAO_CLIENTES_CRM.md) e [prompt](docs/PROMPT_MIGRACAO_CRM_CRECEBER.md). As consultas analiticas do dashboard abaixo conservam seus universos e filtros; nao substituir indicadores globais por uma consulta individual nem confundir a situacao por Pago com baixa-nula.
+
 - Base pública já utilizada: `https://api.apiaob.com.br`. As rotas novas ficarão disponíveis nessa base somente depois de implantação pelo operador.
 - Todas as rotas exigem `X-API-Key`. Consumir pelo backend da Lovable; guardar o segredo no servidor e aplicar ali as permissões por loja. Um filtro `loja` não é autorização.
 - GET, resposta 200 em array JSON completo. `[]` significa consulta concluída sem linhas. Erros retornam status HTTP, nunca um array vazio disfarçado.
@@ -171,9 +173,9 @@ Preservados array sem paginação e envelope `{items,page,pageSize,total,totalPa
 | Faturamento, custo e margem | `/api/dashboard/vendas-agregado` | faturamentoPbix, custoTotalPbix, quantidade | Período; somar; margem conforme DAX. Para pedido/vendedor usar `/api/consulta-vendas`. |
 | Venda/meta e metas proporcionais | `/api/dashboard/metas-lojas` + vendas | vendas, data, loja | Ano/mês; somar linhas aditivas; aplicar calendário/feriados do dashboard. |
 | Recebimentos totais / YOY | `/api/dashboard/recebimentos` | vlpago, pedido, baixa, loja | tipoData=baixa; aplicar exclusões exatas por LEFT do DAX; período LY em outra chamada. |
-| Capitalização / YOY | `/api/dashboard/recebimentos` | vlpago, formaPagamento, pedido | 19 formas abaixo; excluir apenas pedido igual a REC AG.; nulos elegíveis. |
-| Capitalização por vendedor | recebimentos + `/api/consulta-vendas` | pedido, loja, vlpago; vendedor | Semijoin por pares distintos (pedido,loja) das vendas no contexto; preservar a data de baixa. |
-| Recebimentos + terceiros | `/api/dashboard/recebimentos` | vlpago, formaPagamento, pedido | Recebimentos menos capitalização base; não confundir com CReceberCob. |
+| Capitalização / YOY | `/api/dashboard/capitalizacao` | valorCapitalizacao, dataCapitalizacao, pedido | Regra aplicada na API; CHEQUE PRE pela venda, demais pela baixa; sem CIELO. Periodo LY em outra chamada. |
+| Capitalização por vendedor | capitalizacao + `/api/consulta-vendas` | pedido, loja, valorCapitalizacao; vendedor | Semijoin por pares distintos (pedido,loja); calendario por dataCapitalizacao. |
+| Recebimentos + terceiros | `/api/dashboard/recebimentos` | vlpago, formaPagamento, pedido | Excluir formas de capitalizacao sobre a propria fonte de baixas; nao subtrair cheque ainda nao recebido. |
 | Meta de capitalização | `/api/dashboard/metas-lojas` | avista | Somar por loja/mês. |
 | Meta de recebimentos + terceiros / total | `/api/dashboard/metas-lojas` | receber, terceiros, avista | receber+terceiros; total acrescenta avista. |
 | Aberto integral | `/api/dashboard/titulos` | valor, dtVencimento | tipoData=vencimento, situacao=baixa-nula; para toda a fotografia omitir datas. |
@@ -190,10 +192,12 @@ Preservados array sem paginação e envelope `{items,page,pageSize,total,totalPa
 
 Recebimentos: excluir pedido igual a `REC AG.`; aplicar literalmente `LEFT(pedido,9) = "R Rec AG."`, `LEFT(pedido,6) = "R R:AC"`, `LEFT(pedido,4) = "R:AC"` como condições de exclusão, respeitando a semântica de comparação do DAX (inclusive espaços). Não transformar em uma busca genérica por prefixo sem homologar.
 
-As 19 formas de capitalização, preservando espaços e acentos:
+Desde 04/12/2026 (v1.3.8), usar `/api/dashboard/capitalizacao` para capitalização. Somar `valorCapitalizacao` e relacionar o calendário com `dataCapitalizacao`, sem filtrar pela baixa real. CHEQUE PRE vem de CReceber por DtPedido, pago ou não, com venda pelo par pedido/loja; não é contado novamente no recebimento. `lojaRecebimento` exclui esses cheques, pois a fonte não informa essa loja; para o total usar apenas `loja`. [Contrato e atualização do Power BI](docs/CAPITALIZACAO.md).
+
+As 19 formas atuais de capitalização, preservando espaços e acentos; CIELO excluído:
 
 ```json
-["PIX","CHEQUE A VISTA"," DINHEIRO","MAQ STONE 02-06X","MAQ CIELO  2-10X","MAQ STONE 07-12X","MAQ STONE 02-06X ELO","MAQ STONE CRED ELO","MAQ STONE CREDITO","MAQ STONE DEBITO","MAQ STONE DEBITO ELO","ENTRADA","CARTAO ECOMMERCE","CONVENIOS CARD","MAQ STONE 07-12X ELO","VALECON","SOROCRED 01-07X","CHEQUE PRÉ","MAQ STONE PIX"]
+["PIX","CHEQUE A VISTA"," DINHEIRO","MAQ STONE 02-06X","MAQ STONE 07-12X","MAQ STONE 02-06X ELO","MAQ STONE CRED ELO","MAQ STONE CREDITO","MAQ STONE DEBITO","MAQ STONE DEBITO ELO","ENTRADA","CARTAO ECOMMERCE","CONVENIOS CARD","MAQ STONE 07-12X ELO","VALECON","SOROCRED 01-07X","CHEQUE PRÉ","MAQ STONE PIX","RV CARDS"]
 ```
 
 Grupos de vestuário: ACESSORIO ADULTO, ACESSORIOS INFANTIL, CALCADOS ADULTO, CALCADOS INFANTIL, COSMETICOS, CONFECCOES ADULTO, CONFECCOES INFANTIL, CONFECCOES BEBE. Aplicar seleções no backend; o endpoint não exclui outros grupos.
@@ -227,6 +231,6 @@ Os códigos e valores acima são fictícios. Mais requests prontos: [ApiGrupos.h
 
 ## Compatibilidade mantida
 
-Não mudaram as fórmulas/filtros das rotas atuais de vendas, estoque, entradas, crediarista, terceiros e produtos. A capitalização legada permanece com seu universo anterior de 17 formas e limite de 120 dias; **o novo dashboard deve usar `/api/dashboard/recebimentos` e as 19 formas**, não aquela rota. O corte de 70 dias da cobrança e o corte da rota de transferências existente permanecem. Nenhuma tabela, registro ou view do ERP foi alterada e nenhum serviço foi publicado/substituído.
+Na v1.3.8, a rota de capitalização foi corrigida e recebeu o alias `/api/dashboard/capitalizacao`, conforme a regra acima. As demais rotas conservam seus filtros, incluindo a fonte completa de recebimentos, o corte de 70 dias da cobrança e o corte da rota de transferências existente. Nenhuma tabela, registro ou view do ERP foi alterada. A instalação da versão nova não atualiza automaticamente consultas e medidas de um PBIX existente.
 
 Rankings, metas proporcionais, feriados, RLS, calendário e percentuais são responsabilidade do backend analítico. Os novos endpoints entregam fatos e cálculos de linha, não executam o grafo DAX inteiro. Sem chaves de origem comprovadas, importar janelas/fotografias como partições substituíveis, preservando a multiplicidade de linhas; não deduplicar por pedido/parcela nem por loja/mês por suposição.

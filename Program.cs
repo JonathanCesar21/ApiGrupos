@@ -21,6 +21,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
     options.OperationFilter<DashboardOpenApi>();
+    options.OperationFilter<ContasReceberOpenApi>();
     options.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
     {
         Description = "Informe a API key no header X-API-Key.",
