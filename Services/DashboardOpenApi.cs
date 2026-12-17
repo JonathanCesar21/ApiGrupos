@@ -53,6 +53,10 @@ public class DashboardOpenApi : IOperationFilter
             "Datas ISO de negocio sem conversao UTC; dataFim inclusiva. Nulos preservados. Timeout SQL de 60 segundos. " +
             (eventWindow ? "Periodo obrigatorio de ate 120 dias inclusivos. " : route == "titulos" ? "Periodo opcional de ate 120 dias; omitir ambas as datas para fotografia integral. " : "Filtros opcionais; sem filtros retorna a fotografia completa da fonte. ") +
             "Nomes, tipos e multiplicidade dos JOINs no ERP ainda dependem de homologacao SQL.";
+        if (route == "terceiros")
+            operation.Description += " Status=0 identifica cobranca externa; status=1 identifica acordo. " +
+                "O status classifica o tipo, nao a quitacao. Para o recorte de enviados do ERP, usar status=0 e enviado=true (DtEnvio IS NOT NULL). " +
+                "enviado=false seleciona DtEnvio IS NULL; omitido preserva o universo original. Valor e nominal; esta fonte nao informa valores pagos da cobranca externa.";
         foreach (var parameter in operation.Parameters)
         {
             parameter.Name = char.ToLowerInvariant(parameter.Name[0]) + parameter.Name[1..];
@@ -74,6 +78,10 @@ public class DashboardOpenApi : IOperationFilter
             if (name == "tipodata") parameter.Schema.Default = new OpenApiString(route == "recebimentos" ? "baixa" : "pedido");
             if (name == "situacao") parameter.Schema.Default = new OpenApiString("todos");
             if (name == "somentependentes") parameter.Schema.Default = new OpenApiBoolean(false);
+            if (route == "terceiros" && name == "status")
+                parameter.Description = "0 = cobranca externa; 1 = acordo. Para enviados do ERP, combine status=0 e enviado=true. Omitido: nao filtra por status. Nao indica pagamento.";
+            if (route == "terceiros" && name == "enviado")
+                parameter.Description = "true: DtEnvio IS NOT NULL; false: DtEnvio IS NULL; omitido: nao filtra envio. Para enviados externos do ERP, combine status=0 e enviado=true.";
             if (name is "loja" or "lojarecebimento" or "origem") parameter.Description = "Codigo numerico normalizado; este filtro nao substitui autorizacao por loja no backend do dashboard.";
         }
         if (route is "contas-a-pagar" or "previsoes-pagar")

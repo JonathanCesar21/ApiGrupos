@@ -162,6 +162,8 @@ Check(await controller.Titulos(new()) is BadRequestObjectResult, "Paginacao nao 
 
 CapitalizacaoChecks.Run(Check);
 await ContasReceberChecks.RunAsync(Check, Invalid);
+await RecebimentosChecks.RunAsync(Check, Invalid);
+await TerceirosEnvioChecks.RunAsync(Check);
 await PagarChecks.RunAsync(Check, Invalid);
 await HttpSmoke.RunAsync(args.Contains("--export-openapi"), Check);
 await SqlIntegration.RunAsync(args.Contains("--sql"), plans, Check);

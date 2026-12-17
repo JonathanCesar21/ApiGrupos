@@ -9,10 +9,10 @@ db = sqlite3.connect(":memory:")
 db.row_factory = sqlite3.Row
 db.executescript("""
 CREATE TABLE CReceber (CodCli int, Pedido text, Parcela int, NParcelas int, Empresa int,
-    Valor numeric, Vencimento text, DtPedido text, Pago int, Baixa text, FormaPagto int);
+    Valor numeric, Vencimento text, DtPedido text, Pago int, Baixa text, FormaPagto int, Seq int);
 CREATE TABLE FormaPG (codforma int, Forma text);
 INSERT INTO FormaPG VALUES (907, 'Cartao A'), (907, 'Cartao Z'), (2337, 'PIX');
-INSERT INTO CReceber VALUES
+INSERT INTO CReceber (CodCli,Pedido,Parcela,NParcelas,Empresa,Valor,Vencimento,DtPedido,Pago,Baixa,FormaPagto) VALUES
  (445717, 'antigo', 1, 1, 2, 100.125, '1997-01-01T00:00:00', '1996-12-01T00:00:00', 1, '1997-01-02T00:00:00', 907),
  (445717, 'pago-false', 1, 1, 1, 40.5, '2026-01-01T00:00:00', '2026-11-13T09:00:00', 0, '2026-11-13T23:59:59', 907),
  (445717, 'aberto-com-baixa', 1, 1, 2, 20, '2020-01-01T00:00:00', '2019-12-01T00:00:00', NULL, '2026-11-13T12:00:00', 999),
@@ -21,6 +21,7 @@ INSERT INTO CReceber VALUES
  (445717, 'duplicado', 1, 1, 1, 5, '2003-01-01T00:00:00', '2002-12-01T00:00:00', 1, '2003-01-01T00:00:00', 907),
  (445717, 'duplicado', 1, 1, 1, 5, '2003-01-01T00:00:00', '2002-12-01T00:00:00', 1, '2003-01-01T00:00:00', 907),
  (111, 'outro-cliente', 1, 1, 1, 999, '2026-11-13T15:00:00', '2026-11-13T15:00:00', 1, '2026-11-13T15:00:00', 907);
+UPDATE CReceber SET Seq = rowid;
 """)
 
 

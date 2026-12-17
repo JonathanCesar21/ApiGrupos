@@ -27,7 +27,15 @@ public class ContasReceberController(ConnectionStringProvider connectionStringPr
     public Task<ActionResult> Resumo([FromQuery] ContasReceberQuery query, CancellationToken cancellationToken = default) =>
         Execute(() => ContasReceberSql.Resumo(query), resumo: true, cancellationToken);
 
-    private async Task<ActionResult> Execute(Func<ContasReceberCommand> build, bool resumo, CancellationToken cancellationToken)
+    [HttpGet("recebimentos")]
+    [ProducesResponseType(typeof(List<ContaReceberRecebimento>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    [ProducesResponseType(StatusCodes.Status504GatewayTimeout)]
+    public Task<ActionResult> Recebimentos([FromQuery] ContasReceberRecebimentosQuery query, CancellationToken cancellationToken = default) =>
+        Execute(() => ContasReceberRecebimentosSql.Build(query), resumo: false, cancellationToken, recebimentos: true);
+
+    private async Task<ActionResult> Execute(Func<ContasReceberCommand> build, bool resumo, CancellationToken cancellationToken, bool recebimentos = false)
     {
         ContasReceberCommand plan;
         try
@@ -36,6 +44,10 @@ public class ContasReceberController(ConnectionStringProvider connectionStringPr
             if (ControllerContext.HttpContext?.Request.Query.Keys.Any(k =>
                 k.Equals("page", StringComparison.OrdinalIgnoreCase) || k.Equals("pageSize", StringComparison.OrdinalIgnoreCase)) == true)
                 return BadRequest("Esta consulta nao aceita page/pageSize. Use codCli ou um periodo para restringir os titulos.");
+            if (recebimentos && ControllerContext.HttpContext?.Request.Query.Keys.Any(k =>
+                !new[] { "codCli", "seqTitulo", "loja", "lojaRecebimento", "dataInicio", "dataFim", "fonte" }
+                    .Contains(k, StringComparer.OrdinalIgnoreCase)) == true)
+                return BadRequest("Filtros de recebimentos: codCli, seqTitulo, loja, lojaRecebimento, dataInicio, dataFim e fonte. O periodo usa sempre Baixa.");
             plan = build();
         }
         catch (ArgumentException ex) { return BadRequest(ex.Message); }
@@ -57,6 +69,12 @@ public class ContasReceberController(ConnectionStringProvider connectionStringPr
                 if (!await reader.ReadAsync(cancellationToken)) throw new InvalidOperationException("Consulta de resumo sem resultado agregado.");
                 return Ok(ContasReceberReader.Resumo(reader));
             }
+            if (recebimentos)
+            {
+                var registros = new List<ContaReceberRecebimento>();
+                while (await reader.ReadAsync(cancellationToken)) registros.Add(ContasReceberReader.Recebimento(reader));
+                return Ok(registros);
+            }
             var titulos = new List<ContaReceberTitulo>();
             while (await reader.ReadAsync(cancellationToken)) titulos.Add(ContasReceberReader.Titulo(reader));
             return Ok(titulos);
@@ -69,7 +87,7 @@ public class ContasReceberController(ConnectionStringProvider connectionStringPr
         }
         catch (Exception ex)
         {
-            logger.LogError("Falha na consulta CReceber: {ErrorType}; SQL numero {SqlNumber}.", ex.GetType().Name, (ex as SqlException)?.Number);
+            logger.LogError("Falha na consulta de contas a receber: {ErrorType}; SQL numero {SqlNumber}.", ex.GetType().Name, (ex as SqlException)?.Number);
             return StatusCode(StatusCodes.Status500InternalServerError, "Erro ao consultar contas a receber.");
         }
     }

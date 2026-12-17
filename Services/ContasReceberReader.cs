@@ -19,7 +19,31 @@ public static class ContasReceberReader
         Pago = Value<bool>(reader, "Pago"),
         DtBaixa = Value<DateTime>(reader, "DtBaixa"),
         CodFormaPgt = Value<int>(reader, "CodFormaPgt"),
-        FormaPagamento = Text(reader, "FormaPagamento")
+        FormaPagamento = Text(reader, "FormaPagamento"),
+        Seq = Value<long>(reader, "Seq")
+    };
+
+    public static ContaReceberRecebimento Recebimento(DbDataReader reader) => new()
+    {
+        Fonte = Text(reader, "Fonte")!,
+        SeqRegistro = Required<long>(reader, "SeqRegistro"),
+        SeqTitulo = Required<long>(reader, "SeqTitulo"),
+        CodCli = Value<int>(reader, "CodCli"),
+        Pedido = Text(reader, "Pedido"),
+        Parcela = Value<int>(reader, "Parcela"),
+        NParcelas = Value<int>(reader, "NParcelas"),
+        Loja = Value<int>(reader, "Loja"),
+        LojaRecebimento = Value<int>(reader, "LojaRecebimento"),
+        DtVencimento = Value<DateTime>(reader, "DtVencimento"),
+        Valor = Value<decimal>(reader, "Valor"),
+        ValorPagoRegistrado = Value<decimal>(reader, "ValorPagoRegistrado"),
+        Juros = Value<decimal>(reader, "Juros"),
+        Desconto = Value<decimal>(reader, "Desconto"),
+        DataRecebimento = Value<DateTime>(reader, "DataRecebimento"),
+        CodFormaPgtBaixa = Value<int>(reader, "CodFormaPgtBaixa"),
+        FormaPagamentoBaixa = Text(reader, "FormaPagamentoBaixa"),
+        Operador = Text(reader, "Operador"),
+        TituloLocalizado = Required<bool>(reader, "TituloLocalizado")
     };
 
     public static ContasReceberResumo Resumo(DbDataReader reader) => new()

@@ -20,8 +20,17 @@ if not exist "!ISCC_PATH!" (
 "!ISCC_PATH!" installer\ApiGruposSetup.iss
 if errorlevel 1 exit /b 1
 
+for /f "tokens=3" %%V in ('findstr /b /c:"#define MyAppVersion " installer\ApiGruposSetup.iss') do set "APIGRUPOS_INSTALLER_VERSION=%%~V"
+if not defined APIGRUPOS_INSTALLER_VERSION (
+  echo Nao foi possivel identificar a versao do instalador.
+  exit /b 1
+)
+copy /Y ".\dist\Installer\ApiGrupos-Setup-!APIGRUPOS_INSTALLER_VERSION!.exe" ".\dist\Installer\ApiGrupos-Setup.exe" >nul
+if errorlevel 1 exit /b 1
+
 echo.
 echo Instalador gerado em:
+echo .\dist\Installer\ApiGrupos-Setup-!APIGRUPOS_INSTALLER_VERSION!.exe
 echo .\dist\Installer\ApiGrupos-Setup.exe
 
 endlocal

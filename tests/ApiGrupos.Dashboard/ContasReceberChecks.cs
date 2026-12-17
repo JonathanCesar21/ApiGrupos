@@ -64,13 +64,13 @@ internal static class ContasReceberChecks
         check(ContasReceberSql.Titulos(new() { DataInicio = new(2026, 1, 1), DataFim = new(2026, 4, 30) }).Parameters.Count == 2,
             "CReceber: 120 dias inclusivos devem ser aceitos sem cliente.");
         using var table = new DataTable();
-        foreach (var name in new[] { "CodCli", "Pedido", "Parcela", "NParcelas", "Loja", "Valor", "DtVencimento", "DtPedido", "Pago", "DtBaixa", "CodFormaPgt", "FormaPagamento" })
+        foreach (var name in new[] { "CodCli", "Pedido", "Parcela", "NParcelas", "Loja", "Valor", "DtVencimento", "DtPedido", "Pago", "DtBaixa", "CodFormaPgt", "FormaPagamento", "Seq" })
             table.Columns.Add(name, typeof(object));
         var date = new DateTime(2000, 1, 1, 15, 30, 0, DateTimeKind.Utc);
-        table.Rows.Add(445717, DBNull.Value, 1, 2, 1, 12.3456m, date, date, false, DBNull.Value, DBNull.Value, DBNull.Value);
+        table.Rows.Add(445717, DBNull.Value, 1, 2, 1, 12.3456m, date, date, false, DBNull.Value, DBNull.Value, DBNull.Value, 123L);
         using var reader = table.CreateDataReader(); reader.Read();
         var row = ContasReceberReader.Titulo(reader);
-        check(row is { Pago: false, Valor: 12.3456m, Pedido: null, DtBaixa: null, CodFormaPgt: null, FormaPagamento: null } && row.DtVencimento!.Value.Kind == DateTimeKind.Unspecified,
+        check(row is { Seq: 123L, Pago: false, Valor: 12.3456m, Pedido: null, DtBaixa: null, CodFormaPgt: null, FormaPagamento: null } && row.DtVencimento!.Value.Kind == DateTimeKind.Unspecified,
             "CReceber: mapear false, nulos, precisao e datas sem UTC.");
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(row, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         check(json.RootElement.GetProperty("pago").ValueKind == JsonValueKind.False && json.RootElement.GetProperty("dtBaixa").ValueKind == JsonValueKind.Null,

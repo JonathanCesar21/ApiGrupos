@@ -59,6 +59,8 @@ internal static class HttpSmoke
             }
             client.DefaultRequestHeaders.Add("X-API-Key", key);
             await ContasReceberChecks.HttpAsync(client, check);
+            await RecebimentosChecks.HttpAsync(client, check);
+            await TerceirosEnvioChecks.HttpAsync(client, check);
             var valid = new[]
             {
                 "capitalizacao?dataInicio=2026-11-01&dataFim=2026-11-30&loja=4",
@@ -116,6 +118,8 @@ internal static class HttpSmoke
             var specification = await swagger.Content.ReadAsStringAsync();
             using var document = JsonDocument.Parse(specification);
             ContasReceberChecks.OpenApi(document.RootElement, check);
+            RecebimentosChecks.OpenApi(document.RootElement, check);
+            TerceirosEnvioChecks.OpenApi(document.RootElement, check);
             var paths = document.RootElement.GetProperty("paths");
             check(paths.EnumerateObject().Count(p => p.Name.StartsWith("/api/dashboard/")) == 15, "OpenAPI deve conter as 15 rotas dashboard.");
             var capitalizacao = paths.GetProperty("/api/dashboard/capitalizacao").GetProperty("get");

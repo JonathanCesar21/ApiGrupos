@@ -49,6 +49,7 @@ public class DashboardReferenciasQuery
 public class DashboardTerceirosQuery : DashboardPeriodoQuery
 {
     public int? Status { get; set; }
+    public bool? Enviado { get; set; }
 }
 
 public class DashboardPagarQuery : DashboardPeriodoQuery

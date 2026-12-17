@@ -19,6 +19,7 @@ public class ClientesController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType(typeof(PaginacaoResposta<Cliente>), StatusCodes.Status200OK)]
     public async Task<ActionResult> Get(
         [FromQuery] PaginacaoQuery paginacao,
         [FromQuery] string? busca = null,
@@ -89,10 +90,13 @@ public class ClientesController : ControllerBase
                         c.Fwhats,
                         c.FoneRef1 AS FoneReferencia1,
                         c.FoneRef2 AS FoneReferencia2,
+                        p.Descricao AS Profissao,
                         ROW_NUMBER() OVER (ORDER BY c.nome, c.Codigo) AS RowNum
                     FROM Clientes c
                     INNER JOIN Cidades cid
                         ON c.Cidade = cid.Seq
+                    LEFT JOIN (SELECT Codigo, MAX(Descricao) AS Descricao FROM Profissao GROUP BY Codigo) p
+                        ON c.Profissao = p.Codigo
                     {where}
                 )
                 SELECT
@@ -110,7 +114,8 @@ public class ClientesController : ControllerBase
                     Fone,
                     Fwhats,
                     FoneReferencia1,
-                    FoneReferencia2
+                    FoneReferencia2,
+                    Profissao
                 FROM Dados
                 WHERE RowNum BETWEEN @RowStart AND @RowEnd
                 ORDER BY RowNum
@@ -166,6 +171,7 @@ public class ClientesController : ControllerBase
     }
 
     [HttpGet("{codigo:int}")]
+    [ProducesResponseType(typeof(Cliente), StatusCodes.Status200OK)]
     public async Task<ActionResult> GetByCodigo(int codigo, CancellationToken cancellationToken)
     {
         try
@@ -200,10 +206,13 @@ public class ClientesController : ControllerBase
                     c.Fone,
                     c.Fwhats,
                     c.FoneRef1 AS FoneReferencia1,
-                    c.FoneRef2 AS FoneReferencia2
+                    c.FoneRef2 AS FoneReferencia2,
+                    p.Descricao AS Profissao
                 FROM Clientes c
                 INNER JOIN Cidades cid
                     ON c.Cidade = cid.Seq
+                LEFT JOIN (SELECT Codigo, MAX(Descricao) AS Descricao FROM Profissao GROUP BY Codigo) p
+                    ON c.Profissao = p.Codigo
                 WHERE c.Codigo = @Codigo
                 """;
 
@@ -322,7 +331,8 @@ public class ClientesController : ControllerBase
             Fone = ReadString(reader, 11),
             Fwhats = ReadString(reader, 12),
             FoneReferencia1 = ReadString(reader, 13),
-            FoneReferencia2 = ReadString(reader, 14)
+            FoneReferencia2 = ReadString(reader, 14),
+            Profissao = ReadString(reader, 15)
         };
     }
 

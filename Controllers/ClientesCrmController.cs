@@ -20,6 +20,7 @@ public class ClientesCrmController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType(typeof(PaginacaoResposta<ClienteCrmIndicadores>), StatusCodes.Status200OK)]
     public async Task<ActionResult> Get(
         [FromQuery] PaginacaoQuery paginacao,
         [FromQuery] string? busca = null,
@@ -188,7 +189,8 @@ public class ClientesCrmController : ControllerBase
                     DtUltimaBaixa,
                     DtUltimaQuitacaoCarne,
                     dtCadastro,
-                    Celular{destinoHistorico}
+                    Celular,
+                    Profissao{destinoHistorico}
                 FROM Dados
                 WHERE RowNum BETWEEN @RowStart AND @RowEnd
                 ORDER BY RowNum;
@@ -352,6 +354,7 @@ public class ClientesCrmController : ControllerBase
                     c.Fwhats,
                     c.FoneRef1 AS FoneReferencia1,
                     c.FoneRef2 AS FoneReferencia2,
+                    p.Descricao AS Profissao,
                     ISNULL(ra.QtdEmAbertoCrediario, 0) AS QtdEmAbertoCrediario,
                     ISNULL(ra.TotalEmAbertoCrediario, 0) AS TotalEmAbertoCrediario,
                     ISNULL(ta.QtdEmAbertoTerceiros, 0) AS QtdEmAbertoTerceiros,
@@ -371,6 +374,8 @@ public class ClientesCrmController : ControllerBase
                 FROM Clientes c
                 INNER JOIN Cidades cid
                     ON c.Cidade = cid.Seq
+                LEFT JOIN (SELECT Codigo, MAX(Descricao) AS Descricao FROM Profissao GROUP BY Codigo) p
+                    ON c.Profissao = p.Codigo
                 LEFT JOIN ReceberAberto ra
                     ON c.Codigo = ra.CodCli
                 LEFT JOIN TerceirosAberto ta
@@ -663,7 +668,8 @@ public class ClientesCrmController : ControllerBase
             DtUltimaBaixa = ReadDateTime(reader, 25),
             DtUltimaQuitacaoCarne = ReadDateTime(reader, 26),
             DtCadastro = ReadString(reader, 27),
-            Celular = ReadString(reader, 28)
+            Celular = ReadString(reader, 28),
+            Profissao = ReadString(reader, 29)
         };
 
         if (incluirHistorico)

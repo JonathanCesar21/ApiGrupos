@@ -1,16 +1,43 @@
 # Atualizacao da integracao de clientes CRM
 
-Pacote 1.3.9, de 14/12/2026. Adiciona consultas de titulos e resumo de CReceber por cliente, independentes do dashboard. Preserva o campo `celular` da versao 1.3.5, os indicadores da versao 1.3.3, a data de cadastro e os resultados historicos da medicao de desempenho.
+Pacote 1.3.10, de 17/12/2026. Inclui profissao, consultas separadas de valores pagos registrados e filtro de envio para terceiros, alem das consultas de titulos e resumo de CReceber por cliente introduzidas na versao 1.3.9. Preserva o campo `celular` da versao 1.3.5, os indicadores da versao 1.3.3, a data de cadastro e os resultados historicos da medicao de desempenho. [Resumo e instrucoes para a outra IA](docs/ATUALIZACAO_1.3.10.md).
 
 Para cadastro e indicadores, o endpoint continua sendo `GET https://api.apiaob.com.br/api/clientes/crm`, com header `X-API-Key` e resposta paginada (`page`, `pageSize`, `total`, `totalPages`, `items`). As novas rotas de titulos retornam um array completo, e a de resumo retorna um objeto.
 
-## Migracao de fetchTitulos para a versao 1.3.9
+O cadastro agora inclui `items[].profissao` (texto ou `null`), tambem com `incluirHistorico=false`. A descricao vem de `Profissao.Descricao`, vinculada por `Clientes.Profissao = Profissao.Codigo`. Usa a tabela Clientes diretamente: a view CCliente tambem inclui empresas e pode repetir codigos de clientes. Como Profissao.Codigo nao tem unicidade declarada no esquema enviado, a consulta usa MAX(Descricao) por codigo para preservar uma linha por cliente. O campo tambem foi incluido em `/api/clientes` e `/api/clientes/{codigo}`. Clientes sem profissao continuam no retorno. Esta alteracao esta incluida no instalador 1.3.10 e requer atualizar a API no ambiente alvo.
+
+## Cobranca externa, acordos e recebimentos
+
+Regra de negocio confirmada em 17/12/2026: em `CReceberCob`, **`Status = 0` classifica cobranca externa; `Status = 1` classifica acordo**. Para reproduzir o recorte **Enviados para Cobranca Externa** da tela do ERP, exigir tambem **`DtEnvio IS NOT NULL`**. Status classifica o tipo do registro, nao a situacao de pagamento. A existencia de um titulo ou acordo nao comprova recebimento.
+
+A API atualizada aceita `enviado=true` (DtEnvio preenchida), `enviado=false` (DtEnvio nula) ou parametro omitido (sem restricao de envio). O filtro vale para titulos, clientes-resumo e `/api/dashboard/terceiros`; preserva os padroes e limites de periodo de cada rota. Para a tela de enviados externos, usar **`status=0&enviado=true`**. O filtro `somenteEmAberto` e independente.
+
+Conferencia informada pelo operador em 17/12/2026, loja do titulo 11 e todo o historico: sem restricao de envio, 1.899 clientes distintos, 23.172 parcelas e R$ 2.195.047,44. Com `DtEnvio IS NOT NULL`, 1.851 clientes distintos, 22.551 parcelas e R$ 2.131.245,40; parcelas e valor coincidem com a tela do ERP. A diferenca de 621 parcelas e R$ 63.802,04 corresponde aos registros sem data de envio. A contagem de clientes e por codigo distinto; nao usa a quantidade de linhas do resumo nem o contador da tela, cuja regra nao foi confirmada. Os numeros sao uma fotografia dessa conferencia, nao expectativas permanentes de teste. O filtro novo ainda depende de atualizar a API no ambiente alvo.
+
+Os envios para cobranca externa nao possuem valores pagos nesta fonte. `valor` e o valor nominal do titulo; `recebimento`, `dtRetorno` e as contagens de datas preenchidas nao informam o valor efetivamente recebido. Nao preencher valor pago com o nominal, nem com zero para representar um dado ausente.
+
+As consultas de titulos e resumos aceitam `status` e, no codigo atualizado, `enviado`. Para um cliente, todo o historico de envios registrados e de acordos:
+
+```http
+GET /api/contas-receber-terceiros/titulos?codCli=445717&status=0&enviado=true&somenteEmAberto=false
+GET /api/contas-receber-terceiros/titulos?codCli=445717&status=1&somenteEmAberto=false
+GET /api/contas-receber-terceiros/clientes-resumo?codCli=445717&status=0&enviado=true&somenteEmAberto=false
+GET /api/contas-receber-terceiros/clientes-resumo?codCli=445717&status=1&somenteEmAberto=false
+```
+
+Sem `status`, essas rotas nao separam os tipos; o resumo agrupa por cliente e cobranca, sem agrupar por status. `somenteEmAberto` continua usando `Recebimento IS NULL` e nao classifica o tipo de cobranca. O filtro `status` de `/api/dashboard/terceiros` tem a mesma interpretacao, respeitando o periodo obrigatorio dessa rota.
+
+**Limitacao dos agregados legados do CRM:** `qtdEmAbertoTerceiros`, `totalEmAbertoTerceiros` e os filtros `comTerceiros`/`semTerceiros` consideram `CReceberCob` sem separar os status ou exigir DtEnvio preenchida. O historico atual reconhece acordos por prefixo `AC` e considera registros de `CReceberCob` como terceiros. Essas regras legadas nao foram recalculadas nesta alteracao e nao devem ser usadas como classificacao definitiva de acordo ou envio externo. Para esses recortes, usar os titulos filtrados acima. Os indicadores de datas do historico tambem nao comprovam valores recebidos.
+
+Foi adicionada ao codigo `GET /api/contas-receber/recebimentos?codCli=<codigo>&fonte=creceber`, com valores pagos registrados, data, juros, desconto e vinculo ao titulo. Para consultar a outra fonte, usar `fonte=creceberoff`. As fontes sao separadas porque nao foi confirmado se seus valores se sobrepoem; nao soma-las como total conciliado. O campo `seq` foi acrescentado aos titulos e corresponde a `seqTitulo` nos recebimentos. `fonte` + `seqRegistro` identificam o registro atual: atualizar em sincronizacoes, sem tratar cada leitura como novo pagamento. Off nao informa desconto ou forma da baixa: esses campos retornam null. O historico de todos os pagamentos parciais e estornos ainda nao pode ser garantido; as tabelas EXC registram exclusoes/alteracoes e nao comprovam estorno financeiro. A rota nova ainda precisa ser instalada no ambiente alvo. [Contrato e limites](docs/CONTAS_A_RECEBER.md).
+
+## Migracao de fetchTitulos para a versao 1.3.10
 
 No CRM informado pelo operador, `src/lib/apigrupos.server.ts`, funcao `fetchTitulos`, chama `GET /api/recebimentos/crediarista/titulos`. Recomenda-se migrar historico, pagos e abertos por cliente para `GET /api/contas-receber/titulos`. Para cartoes de totais, usar `GET /api/contas-receber/resumo`, com os mesmos filtros. Esse arquivo TypeScript pertence ao CRM consumidor e nao esta neste repositorio da API.
 
 A rota antiga exclui titulos com mais de **70 dias de atraso em relacao ao dia atual do banco**, mesmo ao filtrar baixa ou pedido. A nova consulta todo o historico preservado de CReceber por cliente e filtra `codCli` no SQL. Nao e necessario buscar todos os clientes pelo dashboard para filtrar localmente. A melhora esperada e na completude e no volume transferido para consultas individuais; nao foi medido ganho de latencia em producao.
 
-**Antes de ativar a migracao, instalar a ApiGrupos 1.3.9 no servidor e reiniciar a API.** Gerar o instalador e fazer push nao atualizam o servidor automaticamente. Confirmar acesso autenticado as rotas no ambiente alvo. Nao usar fallback silencioso para a rota antiga quando a nova falhar, pois isso produziria historico parcial.
+**Antes de ativar a migracao, instalar a ApiGrupos 1.3.10 no servidor e reiniciar a API.** Gerar o instalador e fazer push nao atualizam o servidor automaticamente. Confirmar acesso autenticado as rotas no ambiente alvo. Nao usar fallback silencioso para a rota antiga quando a nova falhar, pois isso produziria historico parcial.
 
 | Necessidade | Request novo |
 |---|---|
@@ -41,7 +68,7 @@ Nao enviar `somentePagos` nem `somenteEmAberto` nas novas rotas: pertencem ao co
 
 ### Contrato e dados complementares
 
-A listagem retorna diretamente um array com `codCli`, `pedido`, `parcela`, `nParcelas`, `loja`, `valor`, `dtVencimento`, `dtPedido`, `pago`, `dtBaixa`, `codFormaPgt` e `formaPagamento`, todos permitindo `null`. Nao esperar `items`. Preservar linhas repetidas da origem; pedido/parcela/loja nao sao uma chave unica confirmada.
+A listagem retorna diretamente um array com `codCli`, `pedido`, `parcela`, `nParcelas`, `loja`, `valor`, `dtVencimento`, `dtPedido`, `pago`, `dtBaixa`, `codFormaPgt`, `formaPagamento` e, no codigo atualizado, `seq`, todos permitindo `null` no contrato. Nao esperar `items`. Preservar linhas repetidas de pedido/parcela/loja; o esquema enviado confirma CReceber.Seq como chave primaria.
 
 Nome do cliente, bairro, cidade, nascimento, sexo, grupo, limite, renda, idade, loja de cadastro e telefones nao fazem parte do titulo novo. Quando necessarios, usar o cadastro ja carregado ou `/api/clientes/crm?codCli=445717&incluirHistorico=false`. Em um adaptador de compatibilidade, mapear `codigo` para `codCli`, `nome` para `nomeCliente` e `loja` do cadastro para `lojaCadastro`. A `loja` do titulo e a empresa do titulo. Nao inventar dados cadastrais para preencher campos ausentes.
 
@@ -112,7 +139,7 @@ Todos os nomes abaixo sao relativos a `items[].historico`. As quantidades sao nu
 
 ## Regras para exibir e usar os indicadores
 
-Encaminhamentos sao contados por pedido, nao por parcela, considerando todo o historico preservado no banco. Pedidos iniciados por `AC` representam acordos. Acordos antigos ja pagos e acordos ainda em aberto entram nas contagens. Um acordo que tambem esta em terceiros aparece nas duas categorias, mas uma vez no total de encaminhamentos; portanto, nao somar `qtdAcordosHistorico` e `qtdEncaminhamentosTerceirosHistorico` para obter o total.
+No calculo legado, encaminhamentos sao contados por pedido, nao por parcela, considerando todo o historico preservado no banco. Esse calculo identifica acordos pelo prefixo `AC` e terceiros pela presenca em `CReceberCob`, sem separar os status; as categorias podem se sobrepor e nao devem ser somadas para obter o total. Essa implementacao nao equivale a regra de classificacao confirmada: em `CReceberCob`, acordo e `Status = 1` e cobranca externa e `Status = 0`. Para essa distincao, usar os titulos e o filtro `status`.
 
 Os indicadores de pagamento usam a data da baixa no crediario e a data de recebimento em terceiros para selecionar os ultimos 12 meses, incluindo o dia atual do SQL Server. Atraso compara essa data com o vencimento em dias de calendario. Pagamento no mesmo dia do vencimento conta como pontual, independentemente do horario. Conforme a regra do ERP, as parcelas transferidas nao permanecem no crediario e podem ser reunidas sem duplicar parcelas entre as duas fontes.
 
@@ -171,4 +198,4 @@ Em 19/10/2026, a consulta completa de 188.274 clientes, em duas paginas, teve me
 
 O CRM pode solicitar `incluirHistorico=false` quando precisar apenas dos dados basicos e saldos atuais. Para carregar os indicadores comportamentais, solicitar o historico e tratar o maior volume de dados por paginacao.
 
-Contrato completo em [DOCUMENTACAO_API.md](DOCUMENTACAO_API.md). Regras e amostras da medicao em [DESEMPENHO_CLIENTES_CRM.md](DESEMPENHO_CLIENTES_CRM.md). O instalador 1.3.9 inclui esses documentos, o contrato de CReceber e o prompt de migracao.
+Contrato completo em [DOCUMENTACAO_API.md](DOCUMENTACAO_API.md). Regras e amostras da medicao em [DESEMPENHO_CLIENTES_CRM.md](DESEMPENHO_CLIENTES_CRM.md). O instalador 1.3.10 inclui esses documentos, o contrato de CReceber, o prompt de migracao e as instrucoes de [ATUALIZACAO_1.3.10.md](docs/ATUALIZACAO_1.3.10.md).

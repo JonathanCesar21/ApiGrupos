@@ -49,6 +49,7 @@ Check(historico.DiaHabitualPagamento is null && historico.ConcentracaoDiaHabitua
 var table = new DataTable();
 for (var i = 0; i < 28; i++) table.Columns.Add("Base" + i, typeof(object));
 table.Columns.Add("Celular", typeof(object));
+table.Columns.Add("Profissao", typeof(object));
 table.Columns.Add("RowNum", typeof(object));
 foreach (var name in new[] { "HistQtdEncaminhamentos", "HistQtdAcordos", "HistQtdAcordosEmAberto", "HistQtdAcordosQuitados",
     "HistQtdTerceiros", "HistQtdTerceirosEmAberto", "HistQtdTerceirosQuitados", "HistQtdPagas", "HistQtdAtrasadas",
@@ -56,9 +57,9 @@ foreach (var name in new[] { "HistQtdEncaminhamentos", "HistQtdAcordos", "HistQt
 var row = table.NewRow();
 row[0] = 2021001; row[1] = "Cliente de teste"; row[5] = "Mulher";
 row[15] = 1; row[16] = 100m; row[17] = 2; row[18] = 200m; row[19] = 3; row[20] = 300m; row[21] = true;
-row[27] = "19/10/2026"; row[28] = "17999990000"; row[29] = 1L;
+row[27] = "19/10/2026"; row[28] = "17999990000"; row[29] = "Comerciante"; row[30] = 1L;
 var extras = new object[] { 6, 3, 1, 2, 4, 1, 3, 20, 5, 0, 90L, 3, 3 };
-for (var i = 0; i < extras.Length; i++) row[i + 30] = extras[i];
+for (var i = 0; i < extras.Length; i++) row[i + 31] = extras[i];
 table.Rows.Add(row);
 var read = typeof(ClientesCrmController).GetMethod("ReadClienteCrmIndicadores", BindingFlags.NonPublic | BindingFlags.Static)!;
 using var reader = table.CreateDataReader();
@@ -84,14 +85,17 @@ var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 using var json = JsonDocument.Parse(JsonSerializer.Serialize(cliente, jsonOptions));
 Check(json.RootElement.GetProperty("historico").GetProperty("mediaDiasAtraso12Meses").GetDecimal() == 18, "Contrato JSON do historico incorreto.");
 Check(json.RootElement.GetProperty("celular").GetString() == "17999990000", "Celular deve ser serializado como texto no JSON.");
+Check(json.RootElement.GetProperty("profissao").GetString() == "Comerciante", "Profissao deve ser vinculada ao cliente no JSON.");
 var antigo = (ClienteCrmIndicadores)read.Invoke(null, new object[] { reader, false })!;
 using var jsonAntigo = JsonDocument.Parse(JsonSerializer.Serialize(antigo, jsonOptions));
 Check(!jsonAntigo.RootElement.TryGetProperty("historico", out _), "incluirHistorico=false deve preservar o contrato e tamanho anteriores.");
 Check(jsonAntigo.RootElement.GetProperty("celular").GetString() == "17999990000", "Celular deve ser retornado tambem sem historico.");
+Check(jsonAntigo.RootElement.GetProperty("profissao").GetString() == "Comerciante", "Profissao deve ser retornada tambem sem historico.");
 var semCelular = table.Clone();
 var rowSemCelular = semCelular.NewRow();
 rowSemCelular.ItemArray = row.ItemArray;
 rowSemCelular["Celular"] = DBNull.Value;
+rowSemCelular["Profissao"] = DBNull.Value;
 semCelular.Rows.Add(rowSemCelular);
 using var readerSemCelular = semCelular.CreateDataReader();
 readerSemCelular.Read();
@@ -101,6 +105,8 @@ foreach (var incluir in new[] { true, false })
     using var jsonSemCelular = JsonDocument.Parse(JsonSerializer.Serialize(clienteSemCelular, jsonOptions));
     Check(jsonSemCelular.RootElement.GetProperty("celular").ValueKind == JsonValueKind.Null,
         "Celular ausente deve retornar null, com ou sem historico.");
+    Check(jsonSemCelular.RootElement.GetProperty("profissao").ValueKind == JsonValueKind.Null,
+        "Profissao ausente deve retornar null, com ou sem historico.");
 }
 
 new TSql100Parser(true).Parse(new StringReader(ClienteCrmHistoricoSql.Consulta), out var errors);

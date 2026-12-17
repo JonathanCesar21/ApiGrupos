@@ -10,6 +10,9 @@ public class Cliente
     [JsonPropertyName("nome")]
     public string Nome { get; set; } = string.Empty;
 
+    [JsonPropertyName("profissao")]
+    public string? Profissao { get; set; }
+
     [JsonPropertyName("bairro")]
     public string? Bairro { get; set; }
 

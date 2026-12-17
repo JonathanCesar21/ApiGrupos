@@ -263,6 +263,8 @@ public static class DashboardSql
             cmd.Sql += " AND cr.Status = @Status";
             cmd.Add("@Status", SqlDbType.Int, q.Status.Value);
         }
+        if (q.Enviado.HasValue)
+            cmd.Sql += q.Enviado.Value ? " AND cr.DtEnvio IS NOT NULL" : " AND cr.DtEnvio IS NULL";
         cmd.Sql += " ORDER BY cr.Vencimento, cr.Empresa, cr.Pedido, cr.Parcela";
         return cmd;
     }

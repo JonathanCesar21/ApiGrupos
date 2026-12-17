@@ -1,5 +1,9 @@
 # Documentacao da API ApiGrupos
 
+## Profissao, valores pagos registrados e envios externos — 17/12/2026, instalador 1.3.10
+
+Incluidos `profissao` no cadastro e CRM, `seq` nos titulos de CReceber, a consulta `/api/contas-receber/recebimentos` com fontes separadas `creceber` e `creceberoff`, e o filtro opcional `enviado` nas consultas de terceiros e dashboard. O recorte de enviados externos usa `status=0&enviado=true`; acordos usam `status=1`. Valores de terceiros continuam nominais. Nao foi confirmada a aditividade das fontes de recebimentos nem uma origem financeira de estornos. [Resumo completo e instrucoes para a IA consumidora](docs/ATUALIZACAO_1.3.10.md). Instalar a versao 1.3.10 e reiniciar a API no ambiente alvo antes de ativar os recursos.
+
 ## Consultas de CReceber por cliente — 14/12/2026, instalador 1.3.9
 
 Adicionadas `GET /api/contas-receber/titulos` e `GET /api/contas-receber/resumo`, independentes do dashboard. Filtros `codCli`, `situacao=todos/pagos/abertos`, `loja`, `codFormaPgt` e periodo opcional por vencimento/pedido/baixa. Com `codCli`, consultam todo o historico, sem corte de 70 dias nem limite de duracao do periodo. Sem cliente, exigem periodo de ate 120 dias. O resumo calcula quantidades e valores nominais dos pagos e abertos diretamente no SQL. [Contrato](docs/CONTAS_A_RECEBER.md), [migracao do CRM](INTEGRACAO_CLIENTES_CRM.md) e [prompt pronto](docs/PROMPT_MIGRACAO_CRM_CRECEBER.md). Instalar a versao 1.3.9 e reiniciar a API no ambiente alvo antes de ativar os consumidores.
@@ -35,7 +39,7 @@ Foram implementadas 12 rotas separadas em `/api/dashboard/*`, sem alterar as reg
 | `/api/dashboard/transferencias` | UNION ALL dos dois ramos do PBIX | origem; loja; periodo opcional sem limite; tipoTransferencia; somentePendentes |
 | `/api/dashboard/ativacoes` | Primeira compra historica, antes do filtro | Periodo obrigatorio; loja |
 | `/api/dashboard/referencias` | Menor codigo elegivel por referencia, sem corte 2025 | referencia exata opcional |
-| `/api/dashboard/terceiros` | CReceberCob + CobrancaTerceiros do PBIX | Periodo obrigatorio por vencimento; loja; status |
+| `/api/dashboard/terceiros` | CReceberCob + CobrancaTerceiros do PBIX | Periodo obrigatorio por vencimento; loja; status; enviado opcional na API atualizada |
 | `/api/dashboard/vendas-agregado` | Faturamento/custo pelas formulas do detalhe | Periodo obrigatorio; loja |
 | `/api/dashboard/entradas-agregado` | Quant*Venda e Quant*Valor apos deduplicacao global desde 2022 | Periodo obrigatorio; loja |
 
@@ -208,6 +212,7 @@ Campos de cliente:
 |---|---|
 | `codigo` | Codigo do cliente. |
 | `nome` | Nome do cliente. |
+| `profissao` | Descricao da profissao, vinculada por `Clientes.Profissao = Profissao.Codigo`. Usa MAX(Descricao) por codigo para evitar duplicar clientes se o cadastro de profissoes repetir codigos. Retorna `null` sem correspondencia. |
 | `bairro` | Bairro do cliente. |
 | `nomeCidade` | Cidade do cliente. |
 | `dtNascimento` | Data de nascimento. |
@@ -226,6 +231,8 @@ Campos de cliente:
 
 Retorna a ficha cadastral de um cliente pelo codigo.
 
+Inclui `profissao` com a mesma regra da listagem. O `LEFT JOIN` preserva clientes sem profissao cadastrada.
+
 Exemplo:
 
 ```http
@@ -237,6 +244,8 @@ GET /api/clientes/12345
 Guia das alteracoes para integrar ao CRM, com tipos, exemplo JSON e tratamento de valores nulos: [INTEGRACAO_CLIENTES_CRM.md](INTEGRACAO_CLIENTES_CRM.md). O pacote 1.3.5, de 22/10/2026, inclui o campo `celular` no retorno e na busca do CRM e limita as transferencias entre lojas pendentes a registros desde 01/06/2026. Os indicadores de historico foram implementados e medidos na versao 1.3.3.
 
 Retorna clientes com indicadores consolidados para o CRM e campanhas. Este endpoint foi criado para evitar que o CRM precise fazer varias consultas pesadas em recebimentos, terceiros e cadastro para calcular "sem parcelas em aberto", limite disponivel e quitacao de carne.
+
+O cadastro inclui `profissao` como texto ou `null`, obtida de `Clientes.Profissao` e `Profissao.Descricao`, com ou sem historico. Usa a tabela Clientes diretamente: CCliente e uma view que tambem inclui empresas e pode repetir codigos. A inclusao esta no codigo e requer atualizacao da API no ambiente alvo.
 
 Os telefones retornados incluem `fone`, `celular`, `fwhats`, `foneReferencia1` e `foneReferencia2`. O campo `celular` vem diretamente de `Clientes.celular`, como texto ou `null`, com ou sem historico, e tambem participa do filtro `busca`.
 
@@ -310,6 +319,8 @@ GET /api/clientes/crm?codCli=2021001&incluirHistorico=false
 ```
 
 Os novos campos ficam dentro de `items[].historico`. Os campos anteriores, incluindo `qtdEmAbertoTerceiros` e `totalEmAbertoTerceiros`, continuam no item principal.
+
+**Regra legada dos agregados:** esses campos e os filtros `comTerceiros`/`semTerceiros` consideram `CReceberCob` sem separar status. O historico identifica acordos pelo prefixo `AC` e terceiros pela presenca nessa fonte. Essa implementacao nao equivale a classificacao por tipo confirmada em 17/12/2026 (`Status = 0`: cobranca externa; `Status = 1`: acordo). Para distinguir os tipos, consultar `/api/contas-receber-terceiros/titulos` com `status` explicito. Datas de `CReceberCob` usadas no historico nao comprovam valores efetivamente recebidos. Os agregados nao foram recalculados nesta alteracao.
 
 | Campo em `historico` | Descricao |
 |---|---|
@@ -891,6 +902,17 @@ Antes da agregacao, a consulta aplica a mesma deduplicacao por `ROW_NUMBER()` us
 
 ## Recebimentos
 
+### `GET /api/contas-receber/recebimentos`
+
+Consulta incluida no instalador 1.3.10, de 17/12/2026, com `valorPagoRegistrado`, `dataRecebimento`, juros, desconto disponivel e identificacao do cliente/titulo/parcela. Requer instalar e reiniciar a API no ambiente alvo. O alias `/api/contasreceber/recebimentos` tambem e aceito. X-API-Key obrigatoria; resposta em array. [Contrato, filtros e limites](docs/CONTAS_A_RECEBER.md).
+
+```http
+GET /api/contas-receber/recebimentos?codCli=445717&fonte=creceber
+GET /api/contas-receber/recebimentos?codCli=445717&fonte=creceberoff
+```
+
+`fonte=creceber` retorna os registros atuais dos titulos baixados; `fonte=creceberoff` retorna registros datados dessa tabela, inclusive com titulo ainda aberto ou nao localizado. As fontes nao sao somadas porque a sobreposicao dos valores nao foi confirmada. Nulos e sinais originais sao preservados. Off nao informa desconto nem forma de baixa: retornam null. Nao e um historico imutavel de todos os eventos nem uma apuracao de estornos. As tabelas EXC sao de auditoria, sem comprovar devolucao financeira. Os titulos receberam o campo adicional `seq` para vinculo a `seqTitulo` dos recebimentos.
+
 ### `GET /api/recebimentos/crediarista/capitalizacao`
 
 Tambem disponivel em `GET /api/dashboard/capitalizacao`. Retorna a capitalizacao, sem corte de 70 dias: recebimentos por `Baixa` e CHEQUE PRE por `DtPedido`, mesmo sem baixa. Cheques exigem venda pelo par pedido/loja e nao sao somados novamente quando baixados. [Contrato e exemplos completos](docs/CAPITALIZACAO.md).
@@ -1057,7 +1079,11 @@ Para campanha de quitacao de carne, o CRM deve buscar os clientes com `tipoData=
 
 ### `GET /api/contasreceberterceiros/titulos`
 
-Retorna os titulos da tabela `CReceberCob`, usada para cobranca externa/terceiros, como CSC e outras empresas de cobranca. O valor retornado e o valor original do titulo, sem calculo de juros.
+Retorna os titulos da tabela `CReceberCob`, que reune registros de cobranca externa e acordos. `Status = 0` classifica cobranca externa (como CSC e outras empresas); `Status = 1` classifica acordo. Essa classificacao e por registro e nao indica pagamento ou quitacao. O valor retornado e o valor original do titulo, sem calculo de juros.
+
+Para reproduzir a tela **Enviados para Cobranca Externa**, combinar `status=0&enviado=true`: exige `DtEnvio IS NOT NULL`. `enviado=false` seleciona DtEnvio nula; omitido preserva o comportamento anterior, sem filtrar envio. Esse filtro foi acrescentado ao codigo em 17/12/2026 e tambem esta em `clientes-resumo` e `/api/dashboard/terceiros`; requer atualizar a API no ambiente alvo. A validacao SQL informada pelo operador, loja 11 e todo o historico, encontrou 1.851 clientes distintos, 22.551 parcelas e R$ 2.131.245,40 com envio registrado, coincidindo com parcelas e valor do ERP. Sem filtrar DtEnvio eram 23.172 parcelas e R$ 2.195.047,44.
+
+Os registros enviados para cobranca externa nao possuem valores pagos nesta fonte. Nao usar `valor`, `recebimento`, `dtRetorno` ou a existencia do titulo para inferir um recebimento efetivo. Sem filtro `status`, a consulta pode retornar tipos diferentes; para distingui-los, consultar `status=0` e `status=1` separadamente ou classificar cada titulo pelo seu status. Para incluir todo o historico do tipo, informar `somenteEmAberto=false`.
 
 Tambem existe o alias:
 
@@ -1075,7 +1101,8 @@ Parametros:
 | `codCli` | nao | Filtra um cliente especifico. Quando informado, permite consultar sem periodo. |
 | `loja` | nao | Filtra por `CReceberCob.Empresa`. |
 | `codCobranca` | nao | Filtra por `CReceberCob.CodCobranca`, identificando a cobranca externa/terceiro. |
-| `status` | nao | Filtra por `CReceberCob.Status`. |
+| `status` | nao | Filtra por `CReceberCob.Status`: `0` = cobranca externa; `1` = acordo. Omitido: nao filtra por tipo. Para enviados da tela do ERP, combinar `status=0&enviado=true`. Nao representa situacao de pagamento. |
+| `enviado` | nao | `true`: DtEnvio IS NOT NULL; `false`: DtEnvio IS NULL; omitido: nao filtra envio. Para o recorte da tela de enviados externos, combinar `status=0&enviado=true`. |
 | `somenteEmAberto` | nao | Padrao `true`. Quando `true`, aplica `CReceberCob.Recebimento IS NULL`. |
 
 O periodo maximo permitido e de 730 dias por requisicao. Para consultar todas as parcelas de um cliente especifico, use `codCli` sem periodo.
@@ -1108,15 +1135,15 @@ Campos principais:
 | `codCobranca` | Codigo da cobranca externa/terceiro. |
 | `dtEnvio` | Data de envio para cobranca externa. |
 | `dtRetorno` | Data de retorno, quando houver. |
-| `status` | Status registrado em `CReceberCob`. |
-| `recebimento` | Data de recebimento, quando houver. |
+| `status` | Tipo registrado em `CReceberCob`: `0` = cobranca externa; `1` = acordo. O recorte de enviados do ERP exige tambem DtEnvio preenchida. |
+| `recebimento` | Data registrada em `CReceberCob`, quando houver. Isoladamente nao comprova valor efetivamente recebido. |
 | `seq` | Sequencial do registro em `CReceberCob`. |
 | `cReceber` | Sequencial/vinculo com a origem do titulo. |
 | `observacao` | Observacao da origem, por exemplo venda a carne. |
 
 ### `GET /api/contasreceberterceiros/clientes-resumo`
 
-Retorna uma linha por cliente e por `codCobranca`, consolidando os titulos da cobranca externa/terceiros.
+Retorna uma linha por cliente e por `codCobranca`, consolidando os titulos de `CReceberCob`. Aceita os mesmos filtros de titulos: usar `status=0` para cobranca externa e `status=1` para acordos. Sem esse filtro, o resumo pode reunir os dois tipos. `valorTotalSemJuros` e soma nominal; `qtdeComRecebimento` e `qtdeComRetorno` contam datas preenchidas, sem apurar ou comprovar valores pagos.
 
 Tambem existe o alias:
 

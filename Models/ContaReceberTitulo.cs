@@ -14,4 +14,5 @@ public class ContaReceberTitulo
     public DateTime? DtBaixa { get; set; }
     public int? CodFormaPgt { get; set; }
     public string? FormaPagamento { get; set; }
+    public long? Seq { get; set; }
 }

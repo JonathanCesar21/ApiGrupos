@@ -21,6 +21,7 @@ public class ContasReceberTerceirosController : ControllerBase
     }
 
     [HttpGet("titulos")]
+    [ProducesResponseType(typeof(List<ContaReceberTerceiroTitulo>), StatusCodes.Status200OK)]
     public async Task<ActionResult> GetTitulos(
         [FromQuery] DateTime? dataInicio,
         [FromQuery] DateTime? dataFim,
@@ -30,7 +31,8 @@ public class ContasReceberTerceirosController : ControllerBase
         [FromQuery] int? codCobranca = null,
         [FromQuery] int? status = null,
         [FromQuery] bool somenteEmAberto = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] bool? enviado = null)
     {
         if (!TryResolveFiltros(dataInicio, dataFim, tipoData, codCli, out var filtros, out var error))
         {
@@ -51,7 +53,7 @@ public class ContasReceberTerceirosController : ControllerBase
             await using var connection = new SqlConnection(connectionString);
             await connection.OpenAsync(cancellationToken);
 
-            var where = BuildWhere(filtros, codCli, loja, codCobranca, status, somenteEmAberto);
+            var where = BuildWhere(filtros, codCli, loja, codCobranca, status, somenteEmAberto, enviado);
 
             var sql = $"""
                 SELECT
@@ -163,6 +165,7 @@ public class ContasReceberTerceirosController : ControllerBase
     }
 
     [HttpGet("clientes-resumo")]
+    [ProducesResponseType(typeof(List<ContaReceberTerceiroClienteResumo>), StatusCodes.Status200OK)]
     public async Task<ActionResult> GetClientesResumo(
         [FromQuery] DateTime? dataInicio,
         [FromQuery] DateTime? dataFim,
@@ -172,7 +175,8 @@ public class ContasReceberTerceirosController : ControllerBase
         [FromQuery] int? codCobranca = null,
         [FromQuery] int? status = null,
         [FromQuery] bool somenteEmAberto = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] bool? enviado = null)
     {
         if (!TryResolveFiltros(dataInicio, dataFim, tipoData, codCli, out var filtros, out var error))
         {
@@ -193,7 +197,7 @@ public class ContasReceberTerceirosController : ControllerBase
             await using var connection = new SqlConnection(connectionString);
             await connection.OpenAsync(cancellationToken);
 
-            var where = BuildWhere(filtros, codCli, loja, codCobranca, status, somenteEmAberto);
+            var where = BuildWhere(filtros, codCli, loja, codCobranca, status, somenteEmAberto, enviado);
 
             var sql = $"""
                 SELECT
@@ -387,7 +391,8 @@ public class ContasReceberTerceirosController : ControllerBase
         int? loja,
         int? codCobranca,
         int? status,
-        bool somenteEmAberto)
+        bool somenteEmAberto,
+        bool? enviado)
     {
         var where = new List<string>();
 
@@ -414,6 +419,11 @@ public class ContasReceberTerceirosController : ControllerBase
         if (status.HasValue)
         {
             where.Add("c.[Status] = @Status");
+        }
+
+        if (enviado.HasValue)
+        {
+            where.Add(enviado.Value ? "c.DtEnvio IS NOT NULL" : "c.DtEnvio IS NULL");
         }
 
         if (somenteEmAberto)

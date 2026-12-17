@@ -126,7 +126,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientePaginacaoResposta"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientePaginacaoResposta"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientePaginacaoResposta"
+                }
+              }
+            }
           }
         }
       }
@@ -149,7 +166,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              }
+            }
           }
         }
       }
@@ -312,7 +346,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClienteCrmIndicadoresPaginacaoResposta"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClienteCrmIndicadoresPaginacaoResposta"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClienteCrmIndicadoresPaginacaoResposta"
+                }
+              }
+            }
           }
         }
       }
@@ -623,7 +674,7 @@
           "ContasReceber"
         ],
         "summary": "Titulos pagos e abertos de CReceber, com historico completo por cliente.",
-        "description": "Consulta independente do dashboard. X-API-Key obrigatoria. Com codCli, datas sao opcionais e nao ha limite de dias, nem corte de 70 dias ou data inicial de negocio. Sem codCli, informar periodo de ate 120 dias inclusivos. Informar ambas as datas ou nenhuma; tipoData=vencimento por padrao. situacao=todos por padrao; pagos usa Pago IS NOT NULL (incluindo false), abertos usa Pago IS NULL. Valor e o valor nominal de CReceber, sem juros/descontos de recebimento e sem CReceberCob. Timeout SQL de 60 segundos, com cancelamento. page/pageSize retornam 400. Retorna array completo, [] sem resultados. Nulos e datas de negocio sem conversao UTC preservados. A descricao de FormaPG e agregada por codigo, sem excluir nem multiplicar titulos; se houver nomes divergentes para o mesmo codigo, usa MAX(Forma).",
+        "description": "Consulta independente do dashboard. X-API-Key obrigatoria. Com codCli, datas sao opcionais e nao ha limite de dias, nem corte de 70 dias ou data inicial de negocio. Sem codCli, informar periodo de ate 120 dias inclusivos. Informar ambas as datas ou nenhuma; tipoData=vencimento por padrao. situacao=todos por padrao; pagos usa Pago IS NOT NULL (incluindo false), abertos usa Pago IS NULL. Valor e o valor nominal de CReceber, sem juros/descontos de recebimento e sem CReceberCob. Timeout SQL de 60 segundos, com cancelamento. page/pageSize retornam 400. Retorna array completo, [] sem resultados. seq identifica CReceber.Seq e vincula o titulo aos registros de recebimentos. Nulos e datas de negocio sem conversao UTC preservados. A descricao de FormaPG e agregada por codigo, sem excluir nem multiplicar titulos; se houver nomes divergentes para o mesmo codigo, usa MAX(Forma).",
         "parameters": [
           {
             "name": "codCli",
@@ -771,7 +822,7 @@
           "ContasReceber"
         ],
         "summary": "Titulos pagos e abertos de CReceber, com historico completo por cliente.",
-        "description": "Consulta independente do dashboard. X-API-Key obrigatoria. Com codCli, datas sao opcionais e nao ha limite de dias, nem corte de 70 dias ou data inicial de negocio. Sem codCli, informar periodo de ate 120 dias inclusivos. Informar ambas as datas ou nenhuma; tipoData=vencimento por padrao. situacao=todos por padrao; pagos usa Pago IS NOT NULL (incluindo false), abertos usa Pago IS NULL. Valor e o valor nominal de CReceber, sem juros/descontos de recebimento e sem CReceberCob. Timeout SQL de 60 segundos, com cancelamento. page/pageSize retornam 400. Retorna array completo, [] sem resultados. Nulos e datas de negocio sem conversao UTC preservados. A descricao de FormaPG e agregada por codigo, sem excluir nem multiplicar titulos; se houver nomes divergentes para o mesmo codigo, usa MAX(Forma).",
+        "description": "Consulta independente do dashboard. X-API-Key obrigatoria. Com codCli, datas sao opcionais e nao ha limite de dias, nem corte de 70 dias ou data inicial de negocio. Sem codCli, informar periodo de ate 120 dias inclusivos. Informar ambas as datas ou nenhuma; tipoData=vencimento por padrao. situacao=todos por padrao; pagos usa Pago IS NOT NULL (incluindo false), abertos usa Pago IS NULL. Valor e o valor nominal de CReceber, sem juros/descontos de recebimento e sem CReceberCob. Timeout SQL de 60 segundos, com cancelamento. page/pageSize retornam 400. Retorna array completo, [] sem resultados. seq identifica CReceber.Seq e vincula o titulo aos registros de recebimentos. Nulos e datas de negocio sem conversao UTC preservados. A descricao de FormaPG e agregada por codigo, sem excluir nem multiplicar titulos; se houver nomes divergentes para o mesmo codigo, usa MAX(Forma).",
         "parameters": [
           {
             "name": "codCli",
@@ -1191,11 +1242,299 @@
         }
       }
     },
+    "/api/contas-receber/recebimentos": {
+      "get": {
+        "tags": [
+          "ContasReceber"
+        ],
+        "summary": "Valores e datas registrados de recebimentos, separados por fonte.",
+        "description": "X-API-Key obrigatoria. Retorna array, [] sem registros. fonte=creceber (padrao): registro atual de cada titulo com Pago IS NOT NULL (incluindo false) e Baixa preenchida. fonte=creceberoff: registros datados de CReceberOff, associados a CReceber por SeqReceber=Seq e cliente compativel; nao exige quitacao do titulo e preserva registros sem titulo localizado. Nao e um historico imutavel de todos os eventos. Nao foi confirmado se vlpago de CReceber inclui valores de Off; as fontes nao sao reunidas e seus valores nao devem ser somados como total conciliado. Juros, descontos e valores pagos sao originais, com sinais e NULL preservados. Desconto e forma de baixa de Off sao null: essa tabela nao os informa. Nao calcula estornos a partir de exclusoes. Com codCli ou seqTitulo, datas sao opcionais e sem limite de duracao; consultas gerais exigem ate 120 dias inclusivos. O periodo usa sempre Baixa. Datas ISO sem conversao UTC. Sem cortes de 70 dias ou inicio de negocio. Timeout SQL de 60 segundos com cancelamento. page/pageSize e filtros desconhecidos retornam 400.",
+        "parameters": [
+          {
+            "name": "codCli",
+            "in": "query",
+            "description": "Codigo positivo do cliente; permite omitir datas. Em Off, usa CodCli do registro ou do titulo quando o primeiro e null.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "seqTitulo",
+            "in": "query",
+            "description": "CReceber.Seq; em Off, filtra SeqReceber. Permite omitir datas. Se informado junto com codCli, aplica os dois filtros.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Empresa de origem do titulo. Em Off, depende de encontrar o titulo; registros sem esse vinculo nao passam neste filtro.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "lojaRecebimento",
+            "in": "query",
+            "description": "EmpresaRec do proprio registro, independente da loja do titulo.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo por Baixa; informar junto com dataFim. Minimo 1753-01-01.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo por Baixa; informar junto com dataInicio. Maximo 9999-12-30.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "fonte",
+            "in": "query",
+            "description": "creceber (padrao) ou creceberoff. Nao existe opcao todos: aditividade das fontes nao confirmada.",
+            "schema": {
+              "enum": [
+                "creceber",
+                "creceberoff"
+              ],
+              "type": "string",
+              "default": "creceber"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberRecebimento"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberRecebimento"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberRecebimento"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          }
+        }
+      }
+    },
+    "/api/contasreceber/recebimentos": {
+      "get": {
+        "tags": [
+          "ContasReceber"
+        ],
+        "summary": "Valores e datas registrados de recebimentos, separados por fonte.",
+        "description": "X-API-Key obrigatoria. Retorna array, [] sem registros. fonte=creceber (padrao): registro atual de cada titulo com Pago IS NOT NULL (incluindo false) e Baixa preenchida. fonte=creceberoff: registros datados de CReceberOff, associados a CReceber por SeqReceber=Seq e cliente compativel; nao exige quitacao do titulo e preserva registros sem titulo localizado. Nao e um historico imutavel de todos os eventos. Nao foi confirmado se vlpago de CReceber inclui valores de Off; as fontes nao sao reunidas e seus valores nao devem ser somados como total conciliado. Juros, descontos e valores pagos sao originais, com sinais e NULL preservados. Desconto e forma de baixa de Off sao null: essa tabela nao os informa. Nao calcula estornos a partir de exclusoes. Com codCli ou seqTitulo, datas sao opcionais e sem limite de duracao; consultas gerais exigem ate 120 dias inclusivos. O periodo usa sempre Baixa. Datas ISO sem conversao UTC. Sem cortes de 70 dias ou inicio de negocio. Timeout SQL de 60 segundos com cancelamento. page/pageSize e filtros desconhecidos retornam 400.",
+        "parameters": [
+          {
+            "name": "codCli",
+            "in": "query",
+            "description": "Codigo positivo do cliente; permite omitir datas. Em Off, usa CodCli do registro ou do titulo quando o primeiro e null.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "seqTitulo",
+            "in": "query",
+            "description": "CReceber.Seq; em Off, filtra SeqReceber. Permite omitir datas. Se informado junto com codCli, aplica os dois filtros.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Empresa de origem do titulo. Em Off, depende de encontrar o titulo; registros sem esse vinculo nao passam neste filtro.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "lojaRecebimento",
+            "in": "query",
+            "description": "EmpresaRec do proprio registro, independente da loja do titulo.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo por Baixa; informar junto com dataFim. Minimo 1753-01-01.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo por Baixa; informar junto com dataInicio. Maximo 9999-12-30.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "fonte",
+            "in": "query",
+            "description": "creceber (padrao) ou creceberoff. Nao existe opcao todos: aditividade das fontes nao confirmada.",
+            "schema": {
+              "enum": [
+                "creceber",
+                "creceberoff"
+              ],
+              "type": "string",
+              "default": "creceber"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberRecebimento"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberRecebimento"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberRecebimento"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          }
+        }
+      }
+    },
     "/api/contasreceberterceiros/titulos": {
       "get": {
         "tags": [
           "ContasReceberTerceiros"
         ],
+        "summary": "Titulos de cobranca externa e acordos de CReceberCob.",
+        "description": "Status identifica o tipo: 0 = cobranca externa; 1 = acordo. Status nao indica pagamento ou quitacao. Sem status, a consulta nao separa os tipos. Para reproduzir o recorte Enviados para Cobranca Externa do ERP, usar status=0 e enviado=true (DtEnvio IS NOT NULL). enviado=false seleciona DtEnvio IS NULL; omitido preserva todos os registros do tipo. Titulos enviados para cobranca externa nao possuem valores pagos nesta fonte. Valor e valorTotalSemJuros sao nominais, nao recebimentos efetivos. Recebimento, DtRetorno e contagens de datas preenchidas nao comprovam valor recebido. somenteEmAberto=true (padrao) filtra Recebimento IS NULL; use false para consultar todos os registros do tipo. Informe codCli ou dataInicio e dataFim. X-API-Key obrigatoria.",
         "parameters": [
           {
             "name": "dataInicio",
@@ -1247,23 +1586,60 @@
           {
             "name": "status",
             "in": "query",
+            "description": "Tipo do registro: 0 = cobranca externa; 1 = acordo. Para enviados do ERP, combine status=0 e enviado=true. Nao e situacao de pagamento. Omitido: nao filtra por status.",
             "schema": {
               "type": "integer",
               "format": "int32"
-            }
+            },
+            "example": 0
           },
           {
             "name": "somenteEmAberto",
             "in": "query",
+            "description": "Padrao true: Recebimento IS NULL. False: inclui registros com ou sem essa data; nao apura valores pagos.",
             "schema": {
               "type": "boolean",
               "default": true
+            }
+          },
+          {
+            "name": "enviado",
+            "in": "query",
+            "description": "true: DtEnvio IS NOT NULL; false: DtEnvio IS NULL; omitido: nao filtra a data de envio. Combine status=0 e enviado=true para o recorte de enviados externos validado no ERP. Nao indica pagamento.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroTitulo"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroTitulo"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroTitulo"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1273,6 +1649,8 @@
         "tags": [
           "ContasReceberTerceiros"
         ],
+        "summary": "Titulos de cobranca externa e acordos de CReceberCob.",
+        "description": "Status identifica o tipo: 0 = cobranca externa; 1 = acordo. Status nao indica pagamento ou quitacao. Sem status, a consulta nao separa os tipos. Para reproduzir o recorte Enviados para Cobranca Externa do ERP, usar status=0 e enviado=true (DtEnvio IS NOT NULL). enviado=false seleciona DtEnvio IS NULL; omitido preserva todos os registros do tipo. Titulos enviados para cobranca externa nao possuem valores pagos nesta fonte. Valor e valorTotalSemJuros sao nominais, nao recebimentos efetivos. Recebimento, DtRetorno e contagens de datas preenchidas nao comprovam valor recebido. somenteEmAberto=true (padrao) filtra Recebimento IS NULL; use false para consultar todos os registros do tipo. Informe codCli ou dataInicio e dataFim. X-API-Key obrigatoria.",
         "parameters": [
           {
             "name": "dataInicio",
@@ -1324,23 +1702,60 @@
           {
             "name": "status",
             "in": "query",
+            "description": "Tipo do registro: 0 = cobranca externa; 1 = acordo. Para enviados do ERP, combine status=0 e enviado=true. Nao e situacao de pagamento. Omitido: nao filtra por status.",
             "schema": {
               "type": "integer",
               "format": "int32"
-            }
+            },
+            "example": 0
           },
           {
             "name": "somenteEmAberto",
             "in": "query",
+            "description": "Padrao true: Recebimento IS NULL. False: inclui registros com ou sem essa data; nao apura valores pagos.",
             "schema": {
               "type": "boolean",
               "default": true
+            }
+          },
+          {
+            "name": "enviado",
+            "in": "query",
+            "description": "true: DtEnvio IS NOT NULL; false: DtEnvio IS NULL; omitido: nao filtra a data de envio. Combine status=0 e enviado=true para o recorte de enviados externos validado no ERP. Nao indica pagamento.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroTitulo"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroTitulo"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroTitulo"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1350,6 +1765,8 @@
         "tags": [
           "ContasReceberTerceiros"
         ],
+        "summary": "Resumo de CReceberCob por cliente e cobranca, com filtro por tipo.",
+        "description": "Status identifica o tipo: 0 = cobranca externa; 1 = acordo. Status nao indica pagamento ou quitacao. Sem status, a consulta nao separa os tipos. Para reproduzir o recorte Enviados para Cobranca Externa do ERP, usar status=0 e enviado=true (DtEnvio IS NOT NULL). enviado=false seleciona DtEnvio IS NULL; omitido preserva todos os registros do tipo. Titulos enviados para cobranca externa nao possuem valores pagos nesta fonte. Valor e valorTotalSemJuros sao nominais, nao recebimentos efetivos. Recebimento, DtRetorno e contagens de datas preenchidas nao comprovam valor recebido. somenteEmAberto=true (padrao) filtra Recebimento IS NULL; use false para consultar todos os registros do tipo. Informe codCli ou dataInicio e dataFim. X-API-Key obrigatoria.",
         "parameters": [
           {
             "name": "dataInicio",
@@ -1401,23 +1818,60 @@
           {
             "name": "status",
             "in": "query",
+            "description": "Tipo do registro: 0 = cobranca externa; 1 = acordo. Para enviados do ERP, combine status=0 e enviado=true. Nao e situacao de pagamento. Omitido: nao filtra por status.",
             "schema": {
               "type": "integer",
               "format": "int32"
-            }
+            },
+            "example": 0
           },
           {
             "name": "somenteEmAberto",
             "in": "query",
+            "description": "Padrao true: Recebimento IS NULL. False: inclui registros com ou sem essa data; nao apura valores pagos.",
             "schema": {
               "type": "boolean",
               "default": true
+            }
+          },
+          {
+            "name": "enviado",
+            "in": "query",
+            "description": "true: DtEnvio IS NOT NULL; false: DtEnvio IS NULL; omitido: nao filtra a data de envio. Combine status=0 e enviado=true para o recorte de enviados externos validado no ERP. Nao indica pagamento.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroClienteResumo"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroClienteResumo"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroClienteResumo"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1427,6 +1881,8 @@
         "tags": [
           "ContasReceberTerceiros"
         ],
+        "summary": "Resumo de CReceberCob por cliente e cobranca, com filtro por tipo.",
+        "description": "Status identifica o tipo: 0 = cobranca externa; 1 = acordo. Status nao indica pagamento ou quitacao. Sem status, a consulta nao separa os tipos. Para reproduzir o recorte Enviados para Cobranca Externa do ERP, usar status=0 e enviado=true (DtEnvio IS NOT NULL). enviado=false seleciona DtEnvio IS NULL; omitido preserva todos os registros do tipo. Titulos enviados para cobranca externa nao possuem valores pagos nesta fonte. Valor e valorTotalSemJuros sao nominais, nao recebimentos efetivos. Recebimento, DtRetorno e contagens de datas preenchidas nao comprovam valor recebido. somenteEmAberto=true (padrao) filtra Recebimento IS NULL; use false para consultar todos os registros do tipo. Informe codCli ou dataInicio e dataFim. X-API-Key obrigatoria.",
         "parameters": [
           {
             "name": "dataInicio",
@@ -1478,23 +1934,60 @@
           {
             "name": "status",
             "in": "query",
+            "description": "Tipo do registro: 0 = cobranca externa; 1 = acordo. Para enviados do ERP, combine status=0 e enviado=true. Nao e situacao de pagamento. Omitido: nao filtra por status.",
             "schema": {
               "type": "integer",
               "format": "int32"
-            }
+            },
+            "example": 0
           },
           {
             "name": "somenteEmAberto",
             "in": "query",
+            "description": "Padrao true: Recebimento IS NULL. False: inclui registros com ou sem essa data; nao apura valores pagos.",
             "schema": {
               "type": "boolean",
               "default": true
+            }
+          },
+          {
+            "name": "enviado",
+            "in": "query",
+            "description": "true: DtEnvio IS NOT NULL; false: DtEnvio IS NULL; omitido: nao filtra a data de envio. Combine status=0 e enviado=true para o recorte de enviados externos validado no ERP. Nao indica pagamento.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroClienteResumo"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroClienteResumo"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberTerceiroClienteResumo"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2246,14 +2739,23 @@
           "Dashboard"
         ],
         "summary": "CReceberCob com INNER JOIN em CobrancaTerceiros; filtro por vencimento.",
-        "description": "Contrato novo. Retorna array completo, sem paginacao; page/pageSize causam HTTP 400. Datas ISO de negocio sem conversao UTC; dataFim inclusiva. Nulos preservados. Timeout SQL de 60 segundos. Periodo obrigatorio de ate 120 dias inclusivos. Nomes, tipos e multiplicidade dos JOINs no ERP ainda dependem de homologacao SQL.",
+        "description": "Contrato novo. Retorna array completo, sem paginacao; page/pageSize causam HTTP 400. Datas ISO de negocio sem conversao UTC; dataFim inclusiva. Nulos preservados. Timeout SQL de 60 segundos. Periodo obrigatorio de ate 120 dias inclusivos. Nomes, tipos e multiplicidade dos JOINs no ERP ainda dependem de homologacao SQL. Status=0 identifica cobranca externa; status=1 identifica acordo. O status classifica o tipo, nao a quitacao. Para o recorte de enviados do ERP, usar status=0 e enviado=true (DtEnvio IS NOT NULL). enviado=false seleciona DtEnvio IS NULL; omitido preserva o universo original. Valor e nominal; esta fonte nao informa valores pagos da cobranca externa.",
         "parameters": [
           {
             "name": "status",
             "in": "query",
+            "description": "0 = cobranca externa; 1 = acordo. Para enviados do ERP, combine status=0 e enviado=true. Omitido: nao filtra por status. Nao indica pagamento.",
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "enviado",
+            "in": "query",
+            "description": "true: DtEnvio IS NOT NULL; false: DtEnvio IS NULL; omitido: nao filtra envio. Para enviados externos do ERP, combine status=0 e enviado=true.",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -3759,6 +4261,854 @@
         },
         "additionalProperties": false
       },
+      "Cliente": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string",
+            "nullable": true
+          },
+          "profissao": {
+            "type": "string",
+            "nullable": true
+          },
+          "bairro": {
+            "type": "string",
+            "nullable": true
+          },
+          "nomeCidade": {
+            "type": "string",
+            "nullable": true
+          },
+          "dtNascimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sexo": {
+            "type": "string",
+            "nullable": true
+          },
+          "codGrupo": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "limite": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "renda": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "idade": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "loja": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "fone": {
+            "type": "string",
+            "nullable": true
+          },
+          "fwhats": {
+            "type": "string",
+            "nullable": true
+          },
+          "foneReferencia1": {
+            "type": "string",
+            "nullable": true
+          },
+          "foneReferencia2": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClienteCrmHistorico": {
+        "type": "object",
+        "properties": {
+          "qtdEncaminhamentosHistorico": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdAcordosHistorico": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdAcordosEmAberto": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdAcordosQuitados": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdEncaminhamentosTerceirosHistorico": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdEncaminhamentosTerceirosEmAberto": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdEncaminhamentosTerceirosQuitados": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdParcelasPagas12Meses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdParcelasPagasComAtraso12Meses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdParcelasPagasSemVencimento12Meses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mediaDiasAtraso12Meses": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "percentualParcelasPagasComAtraso12Meses": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "diaHabitualPagamento": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "concentracaoDiaHabitualPagamento": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "qtdDatasPagamento12Meses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdMesesComPagamento12Meses": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClienteCrmIndicadores": {
+        "type": "object",
+        "properties": {
+          "historico": {
+            "$ref": "#/components/schemas/ClienteCrmHistorico"
+          },
+          "codigo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string",
+            "nullable": true
+          },
+          "profissao": {
+            "type": "string",
+            "nullable": true
+          },
+          "bairro": {
+            "type": "string",
+            "nullable": true
+          },
+          "nomeCidade": {
+            "type": "string",
+            "nullable": true
+          },
+          "dtNascimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dtCadastro": {
+            "type": "string",
+            "nullable": true
+          },
+          "sexo": {
+            "type": "string",
+            "nullable": true
+          },
+          "codGrupo": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "limite": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "renda": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "idade": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "loja": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "fone": {
+            "type": "string",
+            "nullable": true
+          },
+          "celular": {
+            "type": "string",
+            "nullable": true
+          },
+          "fwhats": {
+            "type": "string",
+            "nullable": true
+          },
+          "foneReferencia1": {
+            "type": "string",
+            "nullable": true
+          },
+          "foneReferencia2": {
+            "type": "string",
+            "nullable": true
+          },
+          "qtdEmAbertoCrediario": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalEmAbertoCrediario": {
+            "type": "number",
+            "format": "double"
+          },
+          "qtdEmAbertoTerceiros": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalEmAbertoTerceiros": {
+            "type": "number",
+            "format": "double"
+          },
+          "qtdParcelasEmAberto": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalEmAberto": {
+            "type": "number",
+            "format": "double"
+          },
+          "temParcelasEmAberto": {
+            "type": "boolean"
+          },
+          "limiteDisponivel": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "dtVencimentoMaisAntigoEmAberto": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "diasMaiorAtraso": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "dtUltimaBaixa": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dtUltimaQuitacaoCarne": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClienteCrmIndicadoresPaginacaoResposta": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClienteCrmIndicadores"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClientePaginacaoResposta": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Cliente"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContaReceberRecebimento": {
+        "type": "object",
+        "properties": {
+          "fonte": {
+            "type": "string",
+            "description": "CReceber ou CReceberOff; identifica a origem do registro.",
+            "nullable": true
+          },
+          "seqRegistro": {
+            "type": "integer",
+            "description": "Seq na tabela indicada por fonte. Usar fonte e seqRegistro como identidade do registro atual.",
+            "format": "int64"
+          },
+          "seqTitulo": {
+            "type": "integer",
+            "description": "Seq do titulo em CReceber ou SeqReceber original de Off; vincula a seq de /titulos.",
+            "format": "int64"
+          },
+          "codCli": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "pedido": {
+            "type": "string",
+            "nullable": true
+          },
+          "parcela": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "nParcelas": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "loja": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lojaRecebimento": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "dtVencimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "valor": {
+            "type": "number",
+            "description": "Valor original da linha na fonte; nao substituir valorPagoRegistrado por este campo.",
+            "format": "double",
+            "nullable": true
+          },
+          "valorPagoRegistrado": {
+            "type": "number",
+            "description": "vlpago/VlPago original da fonte, sem recomputar por Valor\u002BJuros-Desconto. NULL nao e zero. Nao somar fontes sem conciliacao.",
+            "format": "double",
+            "nullable": true
+          },
+          "juros": {
+            "type": "number",
+            "description": "Juros originais da fonte; NULL preservado.",
+            "format": "double",
+            "nullable": true
+          },
+          "desconto": {
+            "type": "number",
+            "description": "Desconto de CReceber. NULL em Off, que nao informa esse campo; nao derivado por diferenca.",
+            "format": "double",
+            "nullable": true
+          },
+          "dataRecebimento": {
+            "type": "string",
+            "description": "Baixa do registro, com horario original e sem conversao UTC.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "codFormaPgtBaixa": {
+            "type": "integer",
+            "description": "FormaPGBaixa de CReceber, nao FormaPagto do titulo. NULL em Off.",
+            "format": "int32",
+            "nullable": true
+          },
+          "formaPagamentoBaixa": {
+            "type": "string",
+            "description": "Descricao de FormaPGBaixa; MAX(Forma) por codigo evita duplicacoes. NULL em Off ou cadastro ausente.",
+            "nullable": true
+          },
+          "operador": {
+            "type": "string",
+            "nullable": true
+          },
+          "tituloLocalizado": {
+            "type": "boolean",
+            "description": "Em Off, confirma se o JOIN encontrou um titulo de cliente compativel. False preserva o registro com pedido/parcela/loja nulos."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContaReceberTerceiroClienteResumo": {
+        "type": "object",
+        "properties": {
+          "codCli": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nomeCliente": {
+            "type": "string",
+            "nullable": true
+          },
+          "bairro": {
+            "type": "string",
+            "nullable": true
+          },
+          "nomeCidade": {
+            "type": "string",
+            "nullable": true
+          },
+          "limite": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "renda": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "lojaCadastro": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "fone": {
+            "type": "string",
+            "nullable": true
+          },
+          "foneReferencia1": {
+            "type": "string",
+            "nullable": true
+          },
+          "foneReferencia2": {
+            "type": "string",
+            "nullable": true
+          },
+          "cpf": {
+            "type": "string",
+            "nullable": true
+          },
+          "codCobranca": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lojaPrincipal": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "qtdeLojas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdeTitulos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qtdePedidos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "valorTotalSemJuros": {
+            "type": "number",
+            "description": "Soma dos valores nominais dos titulos filtrados. Nao e total recebido.",
+            "format": "double"
+          },
+          "limiteDisponivel": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "primeiroVencimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ultimoVencimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "primeiroEnvio": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ultimoEnvio": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ultimaCompra": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "proximaDataLimite": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ultimoRetorno": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "qtdeComRecebimento": {
+            "type": "integer",
+            "description": "Contagem de Recebimento preenchido; nao comprova valores pagos.",
+            "format": "int32"
+          },
+          "qtdeComRetorno": {
+            "type": "integer",
+            "description": "Contagem de DtRetorno preenchido; nao comprova pagamento.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContaReceberTerceiroTitulo": {
+        "type": "object",
+        "properties": {
+          "codFormaPagto": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "formaPagamento": {
+            "type": "string",
+            "nullable": true
+          },
+          "dtVencimento": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "valor": {
+            "type": "number",
+            "description": "Valor nominal do titulo, sem apuracao de juros, descontos ou pagamentos.",
+            "format": "double"
+          },
+          "nParcelas": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "pedido": {
+            "type": "string",
+            "nullable": true
+          },
+          "dtPedido": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cadastro": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "observacao": {
+            "type": "string",
+            "nullable": true
+          },
+          "parcela": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "codCli": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nomeCliente": {
+            "type": "string",
+            "nullable": true
+          },
+          "bairro": {
+            "type": "string",
+            "nullable": true
+          },
+          "nomeCidade": {
+            "type": "string",
+            "nullable": true
+          },
+          "limite": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "renda": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "lojaCadastro": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "foneCadastro": {
+            "type": "string",
+            "nullable": true
+          },
+          "foneReferencia1": {
+            "type": "string",
+            "nullable": true
+          },
+          "foneReferencia2": {
+            "type": "string",
+            "nullable": true
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "loteCobranca": {
+            "type": "string",
+            "nullable": true
+          },
+          "loja": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "ckSpc": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "sel": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "codCobranca": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "dtEnvio": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dtRetorno": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "description": "0 = cobranca externa; 1 = acordo. Classifica o tipo, nao a quitacao. O recorte de enviados do ERP exige tambem DtEnvio preenchida.",
+            "format": "int32",
+            "nullable": true
+          },
+          "cCheque": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "emitente": {
+            "type": "string",
+            "nullable": true
+          },
+          "recebimento": {
+            "type": "string",
+            "description": "Data registrada em CReceberCob; isoladamente nao comprova valor efetivamente recebido.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "banco": {
+            "type": "string",
+            "nullable": true
+          },
+          "cheque": {
+            "type": "string",
+            "nullable": true
+          },
+          "conta": {
+            "type": "string",
+            "nullable": true
+          },
+          "fone": {
+            "type": "string",
+            "nullable": true
+          },
+          "cpf": {
+            "type": "string",
+            "nullable": true
+          },
+          "mesAno": {
+            "type": "string",
+            "nullable": true
+          },
+          "agencia": {
+            "type": "string",
+            "nullable": true
+          },
+          "dtDevolucao": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dtRetirada": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cliente": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "cReceber": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "seqCheque": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "carteira": {
+            "type": "string",
+            "nullable": true
+          },
+          "acordo": {
+            "type": "string",
+            "nullable": true
+          },
+          "dataLimite": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "operador": {
+            "type": "string",
+            "nullable": true
+          },
+          "codCampanha": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "nISPC": {
+            "type": "string",
+            "nullable": true
+          },
+          "nRSPC": {
+            "type": "string",
+            "nullable": true
+          },
+          "cartorio": {
+            "type": "string",
+            "nullable": true
+          },
+          "idEmpresa": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "idFilial": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "txAntecipacao": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "contratoServipa": {
+            "type": "string",
+            "nullable": true
+          },
+          "dtCadastro": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "ContaReceberTitulo": {
         "type": "object",
         "properties": {
@@ -3817,6 +5167,11 @@
           },
           "formaPagamento": {
             "type": "string",
+            "nullable": true
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int64",
             "nullable": true
           }
         },

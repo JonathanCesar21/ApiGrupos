@@ -10,6 +10,11 @@ public class ContasReceberOpenApi : IOperationFilter
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
         if (context.MethodInfo.DeclaringType != typeof(ContasReceberController)) return;
+        if (context.MethodInfo.Name == nameof(ContasReceberController.Recebimentos))
+        {
+            ContasReceberRecebimentosOpenApi.Apply(operation, context);
+            return;
+        }
         var resumo = context.MethodInfo.Name == nameof(ContasReceberController.Resumo);
         operation.Summary = resumo ? "Resumo de pagos e abertos de CReceber." : "Titulos pagos e abertos de CReceber, com historico completo por cliente.";
         operation.Description = "Consulta independente do dashboard. X-API-Key obrigatoria. " +
@@ -20,7 +25,7 @@ public class ContasReceberOpenApi : IOperationFilter
             "Timeout SQL de 60 segundos, com cancelamento. page/pageSize retornam 400. " +
             (resumo
                 ? "Retorna um objeto agregado sobre os mesmos filtros dos titulos. Soma somente valores conhecidos; qtdTitulosSemValor informa titulos excluidos das somas por Valor NULL. Sem resultados, contagens e somas sao zero e datas sao null."
-                : "Retorna array completo, [] sem resultados. Nulos e datas de negocio sem conversao UTC preservados. A descricao de FormaPG e agregada por codigo, sem excluir nem multiplicar titulos; se houver nomes divergentes para o mesmo codigo, usa MAX(Forma).");
+                : "Retorna array completo, [] sem resultados. seq identifica CReceber.Seq e vincula o titulo aos registros de recebimentos. Nulos e datas de negocio sem conversao UTC preservados. A descricao de FormaPG e agregada por codigo, sem excluir nem multiplicar titulos; se houver nomes divergentes para o mesmo codigo, usa MAX(Forma).");
 
         foreach (var parameter in operation.Parameters)
         {

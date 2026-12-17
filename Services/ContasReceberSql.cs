@@ -23,7 +23,8 @@ public static class ContasReceberSql
         command.Sql = """
             SELECT c.CodCli, c.Pedido, c.Parcela, c.NParcelas, c.Empresa AS Loja,
                    c.Valor, c.Vencimento AS DtVencimento, c.DtPedido, c.Pago,
-                   c.Baixa AS DtBaixa, c.FormaPagto AS CodFormaPgt, fp.Forma AS FormaPagamento
+                   c.Baixa AS DtBaixa, c.FormaPagto AS CodFormaPgt, fp.Forma AS FormaPagamento,
+                   c.Seq
             FROM CReceber c
             LEFT JOIN (SELECT codforma, MAX(Forma) AS Forma FROM FormaPG GROUP BY codforma) fp
                 ON c.FormaPagto = fp.codforma
