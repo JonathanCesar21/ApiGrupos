@@ -4293,6 +4293,11 @@
             "format": "date-time",
             "nullable": true
           },
+          "dtAtualiza": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "sexo": {
             "type": "string",
             "nullable": true

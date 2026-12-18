@@ -95,6 +95,7 @@ public class ClientesController : ControllerBase
                         c.DiaTrabalho,
                         c.MesTrabalho,
                         c.AnoTrabalho,
+                        c.dtAtualiza,
                         ROW_NUMBER() OVER (ORDER BY c.nome, c.Codigo) AS RowNum
                     FROM Clientes c
                     INNER JOIN Cidades cid
@@ -122,7 +123,8 @@ public class ClientesController : ControllerBase
                     Profissao,
                     DiaTrabalho,
                     MesTrabalho,
-                    AnoTrabalho
+                    AnoTrabalho,
+                    dtAtualiza
                 FROM Dados
                 WHERE RowNum BETWEEN @RowStart AND @RowEnd
                 ORDER BY RowNum
@@ -217,7 +219,8 @@ public class ClientesController : ControllerBase
                     p.Descricao AS Profissao,
                     c.DiaTrabalho,
                     c.MesTrabalho,
-                    c.AnoTrabalho
+                    c.AnoTrabalho,
+                    c.dtAtualiza
                 FROM Clientes c
                 INNER JOIN Cidades cid
                     ON c.Cidade = cid.Seq
@@ -343,7 +346,8 @@ public class ClientesController : ControllerBase
             FoneReferencia1 = ReadString(reader, 13),
             FoneReferencia2 = ReadString(reader, 14),
             Profissao = ReadString(reader, 15),
-            TrabalhaDesde = ReadTrabalhaDesde(reader)
+            TrabalhaDesde = ReadTrabalhaDesde(reader),
+            DtAtualiza = ReadDateTime(reader, 19)
         };
     }
 

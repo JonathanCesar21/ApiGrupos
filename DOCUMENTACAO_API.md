@@ -1,5 +1,9 @@
 # Documentacao da API ApiGrupos
 
+## Ultima atualizacao do cliente - 18/12/2026, instalador 1.3.12
+
+Incluido `dtAtualiza` nas respostas de `GET /api/clientes` e `GET /api/clientes/{codigo}`, obtido de `Clientes.dtAtualiza`. Retorna a data e hora da ultima atualizacao cadastral em ISO 8601, preservando o horario do banco sem conversao de fuso (exemplo: `2026-12-18T10:30:00`), ou `null` quando nao informada. Instalar a versao 1.3.12 e reiniciar a API no ambiente alvo para disponibilizar o campo.
+
 ## Inicio no trabalho - 18/12/2026, instalador 1.3.11
 
 Incluido `trabalhadesde` nas respostas de `GET /api/clientes` e `GET /api/clientes/{codigo}`, unindo `Clientes.DiaTrabalho`, `Clientes.MesTrabalho` e `Clientes.AnoTrabalho`. Retorna texto no formato `DD/MM/AAAA`, ou `null` para datas incompletas ou invalidas. Instalar a versao 1.3.11 e reiniciar a API no ambiente alvo para disponibilizar o campo.
@@ -221,6 +225,7 @@ Campos de cliente:
 | `bairro` | Bairro do cliente. |
 | `nomeCidade` | Cidade do cliente. |
 | `dtNascimento` | Data de nascimento. |
+| `dtAtualiza` | Data e hora da ultima atualizacao do cadastro (`Clientes.dtAtualiza`), em ISO 8601, sem conversao de fuso. Retorna `null` quando nao informada. |
 | `sexo` | Homem, Mulher ou Nao informado. |
 | `codGrupo` | Grupo do cliente. |
 | `limite` | Limite cadastrado. |
@@ -239,6 +244,8 @@ Retorna a ficha cadastral de um cliente pelo codigo.
 Inclui `profissao` com a mesma regra da listagem. O `LEFT JOIN` preserva clientes sem profissao cadastrada.
 
 Inclui tambem `trabalhadesde` com o mesmo formato e tratamento de datas da listagem.
+
+Inclui `dtAtualiza` com a mesma data e hora de ultima atualizacao cadastral retornada na listagem.
 
 Exemplo:
 

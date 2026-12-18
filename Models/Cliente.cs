@@ -25,6 +25,9 @@ public class Cliente
     [JsonPropertyName("dtNascimento")]
     public DateTime? DtNascimento { get; set; }
 
+    [JsonPropertyName("dtAtualiza")]
+    public DateTime? DtAtualiza { get; set; }
+
     [JsonPropertyName("sexo")]
     public string Sexo { get; set; } = string.Empty;
 
