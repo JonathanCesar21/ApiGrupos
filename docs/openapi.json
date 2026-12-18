@@ -4276,6 +4276,10 @@
             "type": "string",
             "nullable": true
           },
+          "trabalhadesde": {
+            "type": "string",
+            "nullable": true
+          },
           "bairro": {
             "type": "string",
             "nullable": true

@@ -1,5 +1,9 @@
 # Documentacao da API ApiGrupos
 
+## Inicio no trabalho - 18/12/2026, instalador 1.3.11
+
+Incluido `trabalhadesde` nas respostas de `GET /api/clientes` e `GET /api/clientes/{codigo}`, unindo `Clientes.DiaTrabalho`, `Clientes.MesTrabalho` e `Clientes.AnoTrabalho`. Retorna texto no formato `DD/MM/AAAA`, ou `null` para datas incompletas ou invalidas. Instalar a versao 1.3.11 e reiniciar a API no ambiente alvo para disponibilizar o campo.
+
 ## Profissao, valores pagos registrados e envios externos — 17/12/2026, instalador 1.3.10
 
 Incluidos `profissao` no cadastro e CRM, `seq` nos titulos de CReceber, a consulta `/api/contas-receber/recebimentos` com fontes separadas `creceber` e `creceberoff`, e o filtro opcional `enviado` nas consultas de terceiros e dashboard. O recorte de enviados externos usa `status=0&enviado=true`; acordos usam `status=1`. Valores de terceiros continuam nominais. Nao foi confirmada a aditividade das fontes de recebimentos nem uma origem financeira de estornos. [Resumo completo e instrucoes para a IA consumidora](docs/ATUALIZACAO_1.3.10.md). Instalar a versao 1.3.10 e reiniciar a API no ambiente alvo antes de ativar os recursos.
@@ -213,6 +217,7 @@ Campos de cliente:
 | `codigo` | Codigo do cliente. |
 | `nome` | Nome do cliente. |
 | `profissao` | Descricao da profissao, vinculada por `Clientes.Profissao = Profissao.Codigo`. Usa MAX(Descricao) por codigo para evitar duplicar clientes se o cadastro de profissoes repetir codigos. Retorna `null` sem correspondencia. |
+| `trabalhadesde` | Data de inicio no trabalho, formada por `Clientes.DiaTrabalho`, `Clientes.MesTrabalho` e `Clientes.AnoTrabalho`, como texto no formato `DD/MM/AAAA` (exemplo: `05/03/2020`). Retorna `null` quando algum componente esta ausente ou a data e invalida. |
 | `bairro` | Bairro do cliente. |
 | `nomeCidade` | Cidade do cliente. |
 | `dtNascimento` | Data de nascimento. |
@@ -232,6 +237,8 @@ Campos de cliente:
 Retorna a ficha cadastral de um cliente pelo codigo.
 
 Inclui `profissao` com a mesma regra da listagem. O `LEFT JOIN` preserva clientes sem profissao cadastrada.
+
+Inclui tambem `trabalhadesde` com o mesmo formato e tratamento de datas da listagem.
 
 Exemplo:
 

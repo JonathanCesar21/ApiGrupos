@@ -13,6 +13,9 @@ public class Cliente
     [JsonPropertyName("profissao")]
     public string? Profissao { get; set; }
 
+    [JsonPropertyName("trabalhadesde")]
+    public string? TrabalhaDesde { get; set; }
+
     [JsonPropertyName("bairro")]
     public string? Bairro { get; set; }
 

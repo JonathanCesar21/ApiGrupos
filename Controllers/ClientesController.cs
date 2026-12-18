@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using ApiGrupos.Models;
 using ApiGrupos.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -91,6 +92,9 @@ public class ClientesController : ControllerBase
                         c.FoneRef1 AS FoneReferencia1,
                         c.FoneRef2 AS FoneReferencia2,
                         p.Descricao AS Profissao,
+                        c.DiaTrabalho,
+                        c.MesTrabalho,
+                        c.AnoTrabalho,
                         ROW_NUMBER() OVER (ORDER BY c.nome, c.Codigo) AS RowNum
                     FROM Clientes c
                     INNER JOIN Cidades cid
@@ -115,7 +119,10 @@ public class ClientesController : ControllerBase
                     Fwhats,
                     FoneReferencia1,
                     FoneReferencia2,
-                    Profissao
+                    Profissao,
+                    DiaTrabalho,
+                    MesTrabalho,
+                    AnoTrabalho
                 FROM Dados
                 WHERE RowNum BETWEEN @RowStart AND @RowEnd
                 ORDER BY RowNum
@@ -207,7 +214,10 @@ public class ClientesController : ControllerBase
                     c.Fwhats,
                     c.FoneRef1 AS FoneReferencia1,
                     c.FoneRef2 AS FoneReferencia2,
-                    p.Descricao AS Profissao
+                    p.Descricao AS Profissao,
+                    c.DiaTrabalho,
+                    c.MesTrabalho,
+                    c.AnoTrabalho
                 FROM Clientes c
                 INNER JOIN Cidades cid
                     ON c.Cidade = cid.Seq
@@ -332,8 +342,25 @@ public class ClientesController : ControllerBase
             Fwhats = ReadString(reader, 12),
             FoneReferencia1 = ReadString(reader, 13),
             FoneReferencia2 = ReadString(reader, 14),
-            Profissao = ReadString(reader, 15)
+            Profissao = ReadString(reader, 15),
+            TrabalhaDesde = ReadTrabalhaDesde(reader)
         };
+    }
+
+    private static string? ReadTrabalhaDesde(SqlDataReader reader)
+    {
+        if (!int.TryParse(ReadString(reader, 16), out var dia)
+            || !int.TryParse(ReadString(reader, 17), out var mes)
+            || !int.TryParse(ReadString(reader, 18), out var ano)
+            || ano is < 1 or > 9999
+            || mes is < 1 or > 12
+            || dia < 1
+            || dia > DateTime.DaysInMonth(ano, mes))
+        {
+            return null;
+        }
+
+        return new DateOnly(ano, mes, dia).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     }
 
     private static string? ReadString(SqlDataReader reader, int ordinal)
