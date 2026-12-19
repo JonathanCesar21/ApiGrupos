@@ -10,6 +10,11 @@ public class ContasReceberOpenApi : IOperationFilter
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
         if (context.MethodInfo.DeclaringType != typeof(ContasReceberController)) return;
+        if (context.MethodInfo.Name == nameof(ContasReceberController.HistoricoAcordos))
+        {
+            AcordosHistoricoOpenApi.Apply(operation, context);
+            return;
+        }
         if (context.MethodInfo.Name == nameof(ContasReceberController.Recebimentos))
         {
             ContasReceberRecebimentosOpenApi.Apply(operation, context);

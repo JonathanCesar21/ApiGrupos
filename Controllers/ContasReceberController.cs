@@ -35,12 +35,24 @@ public class ContasReceberController(ConnectionStringProvider connectionStringPr
     public Task<ActionResult> Recebimentos([FromQuery] ContasReceberRecebimentosQuery query, CancellationToken cancellationToken = default) =>
         Execute(() => ContasReceberRecebimentosSql.Build(query), resumo: false, cancellationToken, recebimentos: true);
 
-    private async Task<ActionResult> Execute(Func<ContasReceberCommand> build, bool resumo, CancellationToken cancellationToken, bool recebimentos = false)
+    [HttpGet("acordos/historico")]
+    [ProducesResponseType(typeof(List<AcordoHistoricoItem>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    [ProducesResponseType(StatusCodes.Status504GatewayTimeout)]
+    public Task<ActionResult> HistoricoAcordos([FromQuery] AcordosHistoricoQuery query, CancellationToken cancellationToken = default) =>
+        Execute(() => AcordosHistoricoSql.Build(query), resumo: false, cancellationToken, historicoAcordos: true);
+
+    private async Task<ActionResult> Execute(Func<ContasReceberCommand> build, bool resumo, CancellationToken cancellationToken, bool recebimentos = false, bool historicoAcordos = false)
     {
         ContasReceberCommand plan;
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (historicoAcordos && ControllerContext.HttpContext?.Request.Query.Keys.Any(k =>
+                !new[] { "codCli", "empresa", "acordo", "pedido", "dataInicio", "dataFim", "tipoData" }
+                    .Contains(k, StringComparer.OrdinalIgnoreCase)) == true)
+                return BadRequest("Filtros do historico: codCli, empresa, acordo, pedido, dataInicio, dataFim e tipoData. Sem paginacao.");
             if (ControllerContext.HttpContext?.Request.Query.Keys.Any(k =>
                 k.Equals("page", StringComparison.OrdinalIgnoreCase) || k.Equals("pageSize", StringComparison.OrdinalIgnoreCase)) == true)
                 return BadRequest("Esta consulta nao aceita page/pageSize. Use codCli ou um periodo para restringir os titulos.");
@@ -74,6 +86,12 @@ public class ContasReceberController(ConnectionStringProvider connectionStringPr
                 var registros = new List<ContaReceberRecebimento>();
                 while (await reader.ReadAsync(cancellationToken)) registros.Add(ContasReceberReader.Recebimento(reader));
                 return Ok(registros);
+            }
+            if (historicoAcordos)
+            {
+                var historico = new List<AcordoHistoricoItem>();
+                while (await reader.ReadAsync(cancellationToken)) historico.Add(ContasReceberReader.HistoricoAcordo(reader));
+                return Ok(historico);
             }
             var titulos = new List<ContaReceberTitulo>();
             while (await reader.ReadAsync(cancellationToken)) titulos.Add(ContasReceberReader.Titulo(reader));

@@ -60,6 +60,7 @@ internal static class HttpSmoke
             client.DefaultRequestHeaders.Add("X-API-Key", key);
             await ContasReceberChecks.HttpAsync(client, check);
             await RecebimentosChecks.HttpAsync(client, check);
+            await AcordosHistoricoChecks.HttpAsync(client, check);
             await TerceirosEnvioChecks.HttpAsync(client, check);
             var valid = new[]
             {
@@ -119,6 +120,7 @@ internal static class HttpSmoke
             using var document = JsonDocument.Parse(specification);
             ContasReceberChecks.OpenApi(document.RootElement, check);
             RecebimentosChecks.OpenApi(document.RootElement, check);
+            AcordosHistoricoChecks.OpenApi(document.RootElement, check);
             TerceirosEnvioChecks.OpenApi(document.RootElement, check);
             var paths = document.RootElement.GetProperty("paths");
             check(paths.EnumerateObject().Count(p => p.Name.StartsWith("/api/dashboard/")) == 15, "OpenAPI deve conter as 15 rotas dashboard.");

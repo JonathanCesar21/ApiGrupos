@@ -1528,6 +1528,288 @@
         }
       }
     },
+    "/api/contas-receber/acordos/historico": {
+      "get": {
+        "tags": [
+          "ContasReceber"
+        ],
+        "summary": "Historico de pedidos e parcelas utilizados para gerar acordos (CReceberArq).",
+        "description": "X-API-Key obrigatoria. Retorna um array com uma linha por registro de CReceberArq; [] sem resultados. Sem filtros, consulta todo o historico preservado. Filtros opcionais sao combinados por AND e aplicados no SQL. Nao agrupa nem elimina duplicidades e nao exige prefixo AC ou Acordo preenchido. pedido identifica o pedido original; acordo e o vinculo registrado no arquivo. valor e nominal da parcela original, nao valor pago ou saldo atual do acordo. Periodo opcional, sem limite de duracao: informar dataInicio e dataFim juntas; tipoData=vencimento (padrao) ou pedido. Datas inclusivas, horarios e NULL preservados, sem conversao UTC. Sem corte de 70 dias. Timeout SQL de 60 segundos com cancelamento. Sem paginacao; page/pageSize e filtros desconhecidos retornam 400.",
+        "parameters": [
+          {
+            "name": "codCli",
+            "in": "query",
+            "description": "Codigo positivo do cliente em CReceberArq.CodCli.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "empresa",
+            "in": "query",
+            "description": "Codigo da empresa de origem em CReceberArq.Empresa, maior ou igual a zero.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "acordo",
+            "in": "query",
+            "description": "Filtro por igualdade em CReceberArq.Acordo, de 1 a 200 caracteres. Preserva zeros e prefixos.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "pedido",
+            "in": "query",
+            "description": "Filtro por igualdade no pedido original, de 1 a 200 caracteres. Preserva zeros e prefixos.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo YYYY-MM-DD; informar junto com dataFim. Minimo 1753-01-01.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo YYYY-MM-DD; informar junto com dataInicio. Maximo 9999-12-30.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "tipoData",
+            "in": "query",
+            "description": "Campo do periodo: vencimento (padrao) ou pedido (DtPedido). Nao e a data de criacao do acordo.",
+            "schema": {
+              "enum": [
+                "vencimento",
+                "pedido"
+              ],
+              "type": "string",
+              "default": "vencimento"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AcordoHistoricoItem"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AcordoHistoricoItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AcordoHistoricoItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          }
+        }
+      }
+    },
+    "/api/contasreceber/acordos/historico": {
+      "get": {
+        "tags": [
+          "ContasReceber"
+        ],
+        "summary": "Historico de pedidos e parcelas utilizados para gerar acordos (CReceberArq).",
+        "description": "X-API-Key obrigatoria. Retorna um array com uma linha por registro de CReceberArq; [] sem resultados. Sem filtros, consulta todo o historico preservado. Filtros opcionais sao combinados por AND e aplicados no SQL. Nao agrupa nem elimina duplicidades e nao exige prefixo AC ou Acordo preenchido. pedido identifica o pedido original; acordo e o vinculo registrado no arquivo. valor e nominal da parcela original, nao valor pago ou saldo atual do acordo. Periodo opcional, sem limite de duracao: informar dataInicio e dataFim juntas; tipoData=vencimento (padrao) ou pedido. Datas inclusivas, horarios e NULL preservados, sem conversao UTC. Sem corte de 70 dias. Timeout SQL de 60 segundos com cancelamento. Sem paginacao; page/pageSize e filtros desconhecidos retornam 400.",
+        "parameters": [
+          {
+            "name": "codCli",
+            "in": "query",
+            "description": "Codigo positivo do cliente em CReceberArq.CodCli.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "empresa",
+            "in": "query",
+            "description": "Codigo da empresa de origem em CReceberArq.Empresa, maior ou igual a zero.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "acordo",
+            "in": "query",
+            "description": "Filtro por igualdade em CReceberArq.Acordo, de 1 a 200 caracteres. Preserva zeros e prefixos.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "pedido",
+            "in": "query",
+            "description": "Filtro por igualdade no pedido original, de 1 a 200 caracteres. Preserva zeros e prefixos.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Inicio inclusivo YYYY-MM-DD; informar junto com dataFim. Minimo 1753-01-01.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Fim inclusivo YYYY-MM-DD; informar junto com dataInicio. Maximo 9999-12-30.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "tipoData",
+            "in": "query",
+            "description": "Campo do periodo: vencimento (padrao) ou pedido (DtPedido). Nao e a data de criacao do acordo.",
+            "schema": {
+              "enum": [
+                "vencimento",
+                "pedido"
+              ],
+              "type": "string",
+              "default": "vencimento"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AcordoHistoricoItem"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AcordoHistoricoItem"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AcordoHistoricoItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          }
+        }
+      }
+    },
     "/api/contasreceberterceiros/titulos": {
       "get": {
         "tags": [
@@ -4182,6 +4464,64 @@
   },
   "components": {
     "schemas": {
+      "AcordoHistoricoItem": {
+        "type": "object",
+        "properties": {
+          "codCli": {
+            "type": "integer",
+            "description": "Codigo do cliente no registro arquivado.",
+            "format": "int32",
+            "nullable": true
+          },
+          "vencimento": {
+            "type": "string",
+            "description": "Vencimento da parcela original, sem conversao UTC.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "valor": {
+            "type": "number",
+            "description": "Valor nominal original da parcela; nao comprova pagamento. NULL nao e zero.",
+            "format": "double",
+            "nullable": true
+          },
+          "parcela": {
+            "type": "integer",
+            "description": "Numero da parcela do pedido original.",
+            "format": "int32",
+            "nullable": true
+          },
+          "total_parcelas": {
+            "type": "integer",
+            "description": "NParcelas do pedido original; alias Total_parcelas do SELECT informado.",
+            "format": "int32",
+            "nullable": true
+          },
+          "pedido": {
+            "type": "string",
+            "description": "Pedido original utilizado na geracao do acordo.",
+            "nullable": true
+          },
+          "dtPedido": {
+            "type": "string",
+            "description": "Data e hora do pedido original; nao informa quando o acordo foi gerado.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "empresa": {
+            "type": "integer",
+            "description": "Empresa de origem do registro arquivado.",
+            "format": "int32",
+            "nullable": true
+          },
+          "acordo": {
+            "type": "string",
+            "description": "Identificador do acordo vinculado, preservado como texto ou NULL.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CapitalizacaoItem": {
         "type": "object",
         "properties": {

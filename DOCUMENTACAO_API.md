@@ -1,5 +1,9 @@
 # Documentacao da API ApiGrupos
 
+## Historico de pedidos e parcelas dos acordos - 19/12/2026, instalador 1.3.13
+
+Incluido `GET /api/contas-receber/acordos/historico`, com alias `/api/contasreceber/acordos/historico`, consultando diretamente `CReceberArq`. Retorna `codCli`, `vencimento`, `valor`, `parcela`, `total_parcelas` (NParcelas), `pedido`, `dtPedido`, `empresa` e `acordo`. Filtros opcionais por cliente, acordo, pedido, empresa e periodo por vencimento/pedido; sem filtros, retorna todo o arquivo preservado. Uma linha por registro original, sem agrupar ou recalcular valores. Requer `X-API-Key`. [Contrato, exemplos e limites](docs/HISTORICO_ACORDOS.md). Instalar a versao 1.3.13 e reiniciar a API no servidor.
+
 ## Ultima atualizacao do cliente - 18/12/2026, instalador 1.3.12
 
 Incluido `dtAtualiza` nas respostas de `GET /api/clientes` e `GET /api/clientes/{codigo}`, obtido de `Clientes.dtAtualiza`. Retorna a data e hora da ultima atualizacao cadastral em ISO 8601, preservando o horario do banco sem conversao de fuso (exemplo: `2026-12-18T10:30:00`), ou `null` quando nao informada. Instalar a versao 1.3.12 e reiniciar a API no ambiente alvo para disponibilizar o campo.

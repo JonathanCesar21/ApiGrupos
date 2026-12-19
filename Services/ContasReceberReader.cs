@@ -6,6 +6,19 @@ namespace ApiGrupos.Services;
 
 public static class ContasReceberReader
 {
+    public static AcordoHistoricoItem HistoricoAcordo(DbDataReader reader) => new()
+    {
+        CodCli = Value<int>(reader, "CodCli"),
+        Vencimento = Value<DateTime>(reader, "Vencimento"),
+        Valor = Value<decimal>(reader, "Valor"),
+        Parcela = Value<int>(reader, "Parcela"),
+        TotalParcelas = Value<int>(reader, "Total_parcelas"),
+        Pedido = Text(reader, "Pedido"),
+        DtPedido = Value<DateTime>(reader, "DtPedido"),
+        Empresa = Value<int>(reader, "Empresa"),
+        Acordo = Text(reader, "Acordo")
+    };
+
     public static ContaReceberTitulo Titulo(DbDataReader reader) => new()
     {
         CodCli = Value<int>(reader, "CodCli"),

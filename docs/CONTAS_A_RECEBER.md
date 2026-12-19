@@ -1,5 +1,7 @@
 # Consultas de CReceber
 
+Desde a versao 1.3.13, o historico dos pedidos e parcelas utilizados nos acordos tambem pode ser consultado em `GET /api/contas-receber/acordos/historico`, diretamente de `CReceberArq`. [Contrato, filtros e exemplos](HISTORICO_ACORDOS.md).
+
 As rotas de titulos e resumo estao disponiveis desde o instalador 1.3.9, de 14/12/2026. O instalador 1.3.10, de 17/12/2026, inclui o campo `seq` dos titulos e a rota de recebimentos descrita abaixo. Instalar a versao atualizada e reiniciar a API no ambiente alvo antes de ativar os novos recursos. Gerar um pacote nao atualiza a API publicada automaticamente. [Resumo da atualizacao e instrucoes para o consumidor](ATUALIZACAO_1.3.10.md).
 
 Migracao de `fetchTitulos` em `src/lib/apigrupos.server.ts`: [guia CRM](../INTEGRACAO_CLIENTES_CRM.md) e [prompt para CRM e outros sistemas](PROMPT_MIGRACAO_CRM_CRECEBER.md).

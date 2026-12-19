@@ -1,5 +1,5 @@
 #define MyAppName "ApiGrupos Controle"
-#define MyAppVersion "1.3.12"
+#define MyAppVersion "1.3.13"
 #define MyAppPublisher "ApiGrupos"
 #define MyAppURL "https://api.apiaob.com.br"
 #define MyAppExeName "ApiGrupos.Manager.exe"
@@ -44,6 +44,7 @@ Source: "..\docs\openapi.json"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\CONTAS_A_PAGAR.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\CAPITALIZACAO.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\CONTAS_A_RECEBER.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\docs\HISTORICO_ACORDOS.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\PROMPT_MIGRACAO_CRM_CRECEBER.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\ATUALIZACAO_1.3.10.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\scripts\conferir-dashboard-esquema.sql"; DestDir: "{app}\scripts"; Flags: ignoreversion

@@ -211,6 +211,24 @@ GET {{ApiGrupos_HostAddress}}/api/recebimentos/crediarista/titulos?dataInicio=20
 Accept: application/json
 X-API-Key: {{ApiGrupos_ApiKey}}
 
+### CReceberArq: pedidos e parcelas utilizados nos acordos do cliente
+
+GET {{ApiGrupos_HostAddress}}/api/contas-receber/acordos/historico?codCli=445717
+Accept: application/json
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### CReceberArq: composicao de um acordo (identificador ficticio)
+
+GET {{ApiGrupos_HostAddress}}/api/contas-receber/acordos/historico?codCli=445717&acordo=AC000123&empresa=1
+Accept: application/json
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### CReceberArq: historico por data dos pedidos originais
+
+GET {{ApiGrupos_HostAddress}}/api/contas-receber/acordos/historico?dataInicio=2026-12-01&dataFim=2026-12-19&tipoData=pedido
+Accept: application/json
+X-API-Key: {{ApiGrupos_ApiKey}}
+
 ### CReceber: historico completo do cliente, pagos e abertos
 
 GET {{ApiGrupos_HostAddress}}/api/contas-receber/titulos?codCli=445717
