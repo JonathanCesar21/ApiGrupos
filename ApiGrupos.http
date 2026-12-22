@@ -1,6 +1,18 @@
 @ApiGrupos_HostAddress = http://localhost:5122
 @ApiGrupos_ApiKey = COLOCAR_API_KEY_AQUI
 
+### Fotos de todos os produtos, incluindo produtos sem foto (foto=null).
+GET {{ApiGrupos_HostAddress}}/api/produtos/fotos
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### Fotos de um produto pelo codigo.
+GET {{ApiGrupos_HostAddress}}/api/produtos/fotos?codigo=123
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### Fotos por referencia, com paginacao opcional.
+GET {{ApiGrupos_HostAddress}}/api/produtos/fotos?referencia=8523.108BR&page=1&pageSize=100
+X-API-Key: {{ApiGrupos_ApiKey}}
+
 ### Despesas do Power BI: inclui pagos e abertos; ValorPago vem de Vlpago.
 GET {{ApiGrupos_HostAddress}}/api/dashboard/contas-a-pagar?dataInicio=2026-11-01&dataFim=2026-11-30&tipoData=vencimento&loja=1
 X-API-Key: {{ApiGrupos_ApiKey}}

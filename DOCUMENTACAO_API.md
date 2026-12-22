@@ -1,5 +1,9 @@
 # Documentacao da API ApiGrupos
 
+## Fotos dos produtos - 22/12/2026, instalador 1.3.14
+
+Incluido `GET /api/produtos/fotos`, com os campos `codigo`, `referencia`, `foto`, `codcor` e `cor`. Preserva os `LEFT JOINs` da consulta original, incluindo produtos sem foto e repeticoes por variacao ou multiplas fotos, sem corte por data de cadastro. Filtros opcionais por codigo e referencia, com paginacao opcional. Fotos binarias retornam em Base64; textos e valores nulos sao preservados. Exige `X-API-Key`. Instalar a versao 1.3.14 e reiniciar a API no servidor para disponibilizar a rota. Compilacao e 687 verificacoes locais aprovadas; integracao SQL real pendente de conexao de testes.
+
 ## Historico de pedidos e parcelas dos acordos - 19/12/2026, instalador 1.3.13
 
 Incluido `GET /api/contas-receber/acordos/historico`, com alias `/api/contasreceber/acordos/historico`, consultando diretamente `CReceberArq`. Retorna `codCli`, `vencimento`, `valor`, `parcela`, `total_parcelas` (NParcelas), `pedido`, `dtPedido`, `empresa` e `acordo`. Filtros opcionais por cliente, acordo, pedido, empresa e periodo por vencimento/pedido; sem filtros, retorna todo o arquivo preservado. Uma linha por registro original, sem agrupar ou recalcular valores. Requer `X-API-Key`. [Contrato, exemplos e limites](docs/HISTORICO_ACORDOS.md). Instalar a versao 1.3.13 e reiniciar a API no servidor.
@@ -556,6 +560,43 @@ Sem `referencias`, mantem o comportamento padrao com filtro de cadastro desde `2
 | `Valor` | decimal | Valor de venda. |
 
 ## Estoque
+
+### `GET /api/produtos/fotos`
+
+Retorna `Produtos.codigo`, `Produtos.referencia`, `fotosprod.foto`, `ProdutoBarras.codcor` e `Cor.descricao`, usando os `LEFT JOINs` e os `CAST(... AS VARCHAR(100))` da consulta original. Exige `X-API-Key`.
+
+| Parametro | Tipo | Descricao |
+|---|---|---|
+| `codigo` | inteiro opcional | Codigo exato do produto. |
+| `referencia` | texto opcional | Referencia exata, com ate 100 caracteres. Remove espacos nas extremidades do parametro; comparacao conforme a collation do banco. |
+| `page`, `pageSize` | inteiros opcionais | Seguem a paginacao comum dos cadastros. Os filtros continuam aplicados na consulta e na contagem. |
+
+Sem parametros retorna um array completo, sem corte por data de cadastro. Com `page` ou `pageSize`, retorna o objeto paginado com `items`. Os filtros de codigo e referencia, quando enviados juntos, sao combinados por `AND`.
+
+```http
+GET /api/produtos/fotos?codigo=123
+X-API-Key: SUA_API_KEY
+```
+
+Exemplo ilustrativo de resposta sem paginacao:
+
+```json
+[
+  {
+    "codigo": 123,
+    "referencia": "8523.108BR",
+    "foto": "https://exemplo.com/produtos/123.jpg",
+    "codcor": 10,
+    "cor": "PRETO"
+  }
+]
+```
+
+`foto` preserva o texto armazenado no banco (URL, caminho ou outro texto). Se a coluna for binaria, retorna Base64 puro, sem prefixo `data:`. A API nao carrega arquivos de caminhos armazenados nem infere o MIME da imagem. Produtos sem foto permanecem com `foto: null`; referencia, codigo da cor e descricao ausentes tambem permanecem `null`.
+
+A consulta preserva todas as linhas, incluindo repeticoes causadas por tamanhos/barras da mesma cor ou por varias fotos do produto. `total` conta essas linhas, nao produtos distintos. A ordenacao usa codigo, cor, barras e conteudo da foto para desempatar. A foto e vinculada ao produto por codigo, enquanto a cor vem de `ProdutoBarras` por referencia; a consulta nao estabelece uma foto especifica para cada cor.
+
+Consulta assincrona, com timeout SQL de 60 segundos (`504`) e cancelamento ao abortar a requisicao. Paginacao invalida ou referencia com mais de 100 caracteres retorna `400`; banco sem credenciais retorna `503`. O endpoint e registrado automaticamente pelos controllers e documentado no Swagger, incluindo os dois formatos de resposta `200`.
 
 ### `GET /api/estoque-matriz`
 

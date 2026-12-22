@@ -23,6 +23,7 @@ builder.Services.AddSwaggerGen(options =>
     options.OperationFilter<DashboardOpenApi>();
     options.OperationFilter<ContasReceberOpenApi>();
     options.OperationFilter<ContasReceberTerceirosOpenApi>();
+    options.OperationFilter<ProdutosFotosOpenApi>();
     options.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
     {
         Description = "Informe a API key no header X-API-Key.",

@@ -161,6 +161,7 @@ controller.Request.QueryString = new QueryString("?page=1");
 Check(await controller.Titulos(new()) is BadRequestObjectResult, "Paginacao nao suportada deve ser rejeitada.");
 
 CapitalizacaoChecks.Run(Check);
+ProdutosFotosChecks.Run(Check);
 await ContasReceberChecks.RunAsync(Check, Invalid);
 await RecebimentosChecks.RunAsync(Check, Invalid);
 await AcordosHistoricoChecks.RunAsync(Check, Invalid);
