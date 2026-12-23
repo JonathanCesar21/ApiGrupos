@@ -90,6 +90,7 @@ public class RhOpenApi : IOperationFilter
         if (context.SchemaRepository.Schemas.TryGetValue(nameof(RhFuncionario), out var funcionario))
         {
             funcionario.Properties["salario"].Description = "Fornecedor.Salario; valor cadastrado, decimal nullable. Nao e pagamento nem folha realizada.";
+            funcionario.Properties["cpf"].Description = "Clientes.CPF pelo vinculo Fornecedor.codcli = Clientes.Codigo. Texto nullable; preserva zeros e formatacao. NULL quando nao ha cliente vinculado ou CPF informado.";
             funcionario.Properties["ativo"].Description = "Inverso de Fornecedor.Inativo; NULL continua NULL.";
             funcionario.Properties["idade"].Description = "Anos completos na dataReferencia; NULL para nascimento ausente ou futuro. 29/02 completa anos em 28/02 nos anos nao bissextos.";
         }

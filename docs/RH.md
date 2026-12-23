@@ -1,6 +1,6 @@
 # RH — cadastro e indicadores
 
-Implementacao de 23/12/2026, instalador 1.3.15, baseada nas consultas SQL, medidas DAX e relacionamentos de `RH.pbix`. Consulta o SQL Server diretamente; o arquivo Power BI nao e uma dependencia de execucao. As seis rotas exigem `X-API-Key`.
+Implementacao de 23/12/2026, instalador 1.3.16, baseada nas consultas SQL, medidas DAX e relacionamentos de `RH.pbix`, com inclusao de `Clientes.CPF` conforme a origem informada no ERP. Consulta o SQL Server diretamente; o arquivo Power BI nao e uma dependencia de execucao. As seis rotas exigem `X-API-Key`.
 
 | GET | Retorno | Filtros |
 |---|---|---|
@@ -22,6 +22,7 @@ Todas as consultas de funcionarios exigem `Fornecedor.Ckfuncionario = 1` no SQL.
 | Codigo/nome | `Fornecedor.cod_for`, `Fornecedor.nome_for` |
 | Situacao | `Fornecedor.Inativo`; `ativo` e seu inverso, preservando NULL |
 | Codigo do cliente | `Fornecedor.codcli` |
+| CPF | `Clientes.CPF`, pelo vinculo `Fornecedor.codcli = Clientes.Codigo` |
 | Cargo | `Fornecedor.Cargo = PremioFuncionario.Codigo`; descricao de `PremioFuncionario.Descricao` |
 | Loja | `Fornecedor.Loja = Empresas.Codigo`; nome de `Empresas.Fantasia`, ou `Empresa` se Fantasia for NULL |
 | Salario cadastrado | `Fornecedor.Salario`, convertido para decimal no JSON |
@@ -53,6 +54,7 @@ Exemplo ficticio do contrato:
   "codigo": 42,
   "nome": "FUNCIONARIO EXEMPLO",
   "codCliente": 100,
+  "cpf": "001.234.567-89",
   "ativo": true,
   "loja": { "codigo": 5, "nome": "CENTRO ADMINISTRATIVO" },
   "cargo": { "codigo": 4305, "descricao": "TI" },
@@ -69,6 +71,8 @@ Exemplo ficticio do contrato:
 Datas retornam apenas `YYYY-MM-DD`, sem horario ou conversao de fuso, como as transformacoes do Power Query. Idade usa anos completos na referencia; nao reutiliza a idade armazenada no PBIX. Nascimento ausente ou posterior a referencia resulta em idade NULL. Para nascimento em 29/02, o aniversario para calculo de idade e 28/02 nos anos nao bissextos. A listagem de aniversariantes continua no mes 2 e exibe dia 29.
 
 `Sexo = false` corresponde a `masculino`; `true`, a `feminino`; NULL permanece NULL. WhatsApp permanece como cadastrado, sem acrescentar pais, remover zeros ou presumir numero valido. Salario ausente continua NULL e difere de salario zero.
+
+O campo `cpf` e texto, preservando zeros a esquerda e a formatacao original. Sem cliente vinculado ou com `Clientes.CPF` NULL, retorna `cpf: null`, mantendo o funcionario na listagem. O CPF foi acrescentado na versao 1.3.16; nao estava na consulta original do RH.pbix. O exemplo acima e ficticio e nao valida digitos verificadores.
 
 `GET /api/rh/lojas` retorna `codigo`, `empresa`, `cidade`, `fantasia`, `cep`. `GET /api/rh/cargos` retorna `codigo`, `descricao`.
 
@@ -114,11 +118,11 @@ GET /api/rh/resumo?loja=5&dataInicio=2026-12-01&dataFim=2026-12-31
 
 400 para filtros invalidos, periodo parcial/invertido, datas fora do intervalo ou paginacao. 401 para chave ausente/invalida. 503 se o banco ou a API key nao estiver configurado. 504 para timeout SQL de 60 segundos. 500 para falha da origem, sem devolver SQL, credenciais ou dados pessoais na mensagem. Cancelamento da requisicao e propagado ao SQL.
 
-Validacao local aprovada: build Release com zero avisos/erros; 849 verificacoes da suite da API, 31 verificacoes do CRM e a suite existente de compatibilidade SQL. Inclui contratos JSON, preservacao de nulos e decimais, idades e aniversarios bissextos, limites de faixas etarias, movimentacoes inclusivas, quadro/resumo, autenticacao/validacao HTTP isolada, Swagger e parsers SQL Server 2005/2008. O OpenAPI gerado acrescenta as seis rotas e dez schemas de RH, preservando o conteudo dos contratos existentes. Executar:
+Validacao local aprovada: 853 verificacoes da API, incluindo contratos JSON, CPF como texto e NULL, preservacao de zeros/formatacao e decimais, idades e aniversarios bissextos, limites de faixas etarias, movimentacoes inclusivas, quadro/resumo, autenticacao/validacao HTTP isolada, Swagger e parsers SQL Server 2005/2008. O OpenAPI inclui as seis rotas e dez schemas de RH; RhFuncionario recebe o campo adicional cpf. Executar:
 
 ```powershell
 dotnet build ApiGrupos.csproj -c Release
 dotnet run --project tests/ApiGrupos.Dashboard/ApiGrupos.Dashboard.csproj -c Release -- --export-openapi
 ```
 
-Conexao SQL de testes nao configurada: tipos fisicos, cardinalidade dos JOINs, sucesso HTTP 200 com dados reais e reconciliacao com o ERP ainda dependem de homologacao. O instalador 1.3.15 inclui a API, o painel, este contrato e o OpenAPI atualizados. Aplicar o instalador e reiniciar a API no servidor para disponibilizar as novas rotas.
+Conexao SQL de testes nao configurada: tipos fisicos, cardinalidade dos JOINs, sucesso HTTP 200 com dados reais e reconciliacao com o ERP ainda dependem de homologacao. O instalador 1.3.16 inclui a API, o painel, este contrato e o OpenAPI atualizados. Aplicar o instalador e reiniciar a API no servidor para disponibilizar as rotas e o campo CPF.

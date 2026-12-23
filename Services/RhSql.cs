@@ -73,7 +73,7 @@ public static class RhSql
                    fl.Codigo AS CodLoja, e.Fantasia AS LojaFantasia, e.Empresa AS LojaEmpresa,
                    f.Cargo AS CodCargo, p.Descricao AS CargoDescricao, f.Salario,
                    f.DtAdmissao AS DataAdmissao, f.DtDemissao AS DataDemissao,
-                   c.DtNascimento AS DataNascimento, c.Sexo, c.Fwhats AS Whatsapp
+                   c.DtNascimento AS DataNascimento, c.Sexo, c.Fwhats AS Whatsapp, c.CPF AS Cpf
             FROM Fornecedor f
             OUTER APPLY (
                 SELECT CASE

@@ -21,7 +21,7 @@ public static class RhCalculos
 
     public static RhFuncionario Funcionario(RhFuncionarioLinha row, DateOnly referencia) => new()
     {
-        Codigo = row.Codigo, Nome = row.Nome, CodCliente = row.CodCliente,
+        Codigo = row.Codigo, Nome = row.Nome, CodCliente = row.CodCliente, Cpf = row.Cpf,
         Ativo = row.Inativo.HasValue ? !row.Inativo.Value : null,
         Loja = Loja(row), Cargo = Cargo(row), Salario = row.Salario,
         DataAdmissao = row.DataAdmissao, DataDemissao = row.DataDemissao, DataNascimento = row.DataNascimento,

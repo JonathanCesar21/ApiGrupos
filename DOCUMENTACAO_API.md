@@ -1,5 +1,9 @@
 # Documentacao da API ApiGrupos
 
+## CPF no RH - 23/12/2026, instalador 1.3.16
+
+Incluido `cpf` no retorno de `GET /api/rh/funcionarios`, obtido de `Clientes.CPF` pelo vinculo `Fornecedor.codcli = Clientes.Codigo`. Retorna texto preservando zeros a esquerda e formatacao, ou `null` quando nao ha cliente vinculado ou CPF informado. O funcionario continua na listagem mesmo sem cadastro de cliente. Instalar a versao 1.3.16 e reiniciar a API para disponibilizar o campo. [Contrato de RH](docs/RH.md). Validacao SQL real pendente de conexao de testes.
+
 ## RH - 23/12/2026, instalador 1.3.15
 
 Incluidas seis rotas em `/api/rh`: `funcionarios`, `cargos`, `lojas`, `aniversariantes`, `movimentacoes` e `resumo`. O cadastro inclui loja/cargo vinculados, salario, admissao/demissao, nascimento, idade calculada, sexo e WhatsApp. Todos os indicadores de funcionarios exigem `Fornecedor.Ckfuncionario = 1`; LEFT JOINs preservam cadastros incompletos. Resumo separa quadro atual das movimentacoes do periodo e usa apenas salarios cadastrados; pagamentos/CPagar ficam fora do modulo. Exigem `X-API-Key`. [Contrato, filtros, exemplos e limites da validacao](docs/RH.md). Instalar a versao 1.3.15 e reiniciar a API no servidor para disponibilizar as rotas. Homologacao SQL real pendente de conexao de testes.

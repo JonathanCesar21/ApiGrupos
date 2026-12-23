@@ -26,6 +26,7 @@ public class RhFuncionario
     public int Codigo { get; set; }
     public string? Nome { get; set; }
     public int? CodCliente { get; set; }
+    public string? Cpf { get; set; }
     public bool? Ativo { get; set; }
     public RhLoja? Loja { get; set; }
     public RhCargo? Cargo { get; set; }
@@ -107,6 +108,7 @@ public class RhFuncionarioLinha
     public int Codigo { get; set; }
     public string? Nome { get; set; }
     public int? CodCliente { get; set; }
+    public string? Cpf { get; set; }
     public bool? Inativo { get; set; }
     public long? CodLoja { get; set; }
     public string? LojaFantasia { get; set; }

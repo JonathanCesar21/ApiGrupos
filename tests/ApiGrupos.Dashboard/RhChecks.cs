@@ -23,6 +23,8 @@ internal static class RhChecks
             "RH: busca parametrizada deve tratar caracteres de LIKE como texto literal.");
         check(filtro.Parameters.Count == 4 && filtro.Parameters.Where(p => p.ParameterName != "@Nome").All(p => p.SqlDbType == SqlDbType.Int),
             "RH: codigo, loja e cargo devem usar parametros inteiros.");
+        check(filtro.Sql.Contains("c.CPF AS Cpf") && filtro.Sql.Contains("LEFT JOIN Clientes c ON f.codcli = c.Codigo"),
+            "RH: CPF deve vir do cliente vinculado, preservando funcionarios sem cadastro de cliente.");
 
         var plans = new[]
         {
@@ -77,7 +79,7 @@ internal static class RhChecks
         check(RhCalculos.Idade(null, referencia) is null && RhCalculos.Idade(referencia.AddDays(1), referencia) is null,
             "RH: nascimento ausente ou futuro nao deve inventar idade.");
 
-        var row = Row(("Codigo", 42), ("Nome", "FUNCIONARIO TESTE"), ("CodCliente", 100), ("Inativo", false),
+        var row = Row(("Codigo", 42), ("Nome", "FUNCIONARIO TESTE"), ("CodCliente", 100), ("Cpf", "001.234.567-89"), ("Inativo", false),
             ("CodLoja", 5L), ("LojaFantasia", "CENTRO ADMINISTRATIVO"), ("CodCargo", 4305), ("CargoDescricao", "TI"),
             ("Salario", 3500.1234m), ("DataAdmissao", new DateTime(2026, 12, 1, 18, 30, 0)),
             ("DataDemissao", null), ("DataNascimento", new DateTime(2001, 4, 9)), ("Sexo", false), ("Whatsapp", "001234"));
@@ -86,12 +88,17 @@ internal static class RhChecks
             item.Salario == 3500.1234m && item.Idade == 25 && item.Sexo == "masculino" && item.Whatsapp == "001234",
             "RH: dados, precisao decimal, false e zeros do telefone devem ser preservados.");
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(item, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
-        check(json.RootElement.EnumerateObject().Count() == 13 && json.RootElement.GetProperty("dataAdmissao").GetString() == "2026-12-01" &&
+        check(json.RootElement.EnumerateObject().Count() == 14 && json.RootElement.GetProperty("dataAdmissao").GetString() == "2026-12-01" &&
             json.RootElement.GetProperty("dataDemissao").ValueKind == JsonValueKind.Null && json.RootElement.GetProperty("loja").GetProperty("codigo").GetInt64() == 5,
             "RH: JSON deve corresponder ao cadastro aprovado, com datas sem horario e objetos loja/cargo.");
+        check(item.Cpf == "001.234.567-89" && json.RootElement.GetProperty("cpf").GetString() == "001.234.567-89",
+            "RH: CPF deve permanecer como texto, preservando zeros e formatacao cadastrada.");
         var missing = RhCalculos.Funcionario(Row(("Codigo", 43), ("Inativo", null), ("Salario", null), ("Sexo", null)), referencia);
         check(missing.Ativo is null && missing.Salario is null && missing.Loja is null && missing.Cargo is null && missing.Sexo is null && missing.Idade is null,
             "RH: dimensoes e campos ausentes devem continuar nulos.");
+        using var missingJson = JsonDocument.Parse(JsonSerializer.Serialize(missing, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        check(missing.Cpf is null && missingJson.RootElement.GetProperty("cpf").ValueKind == JsonValueKind.Null,
+            "RH: CPF ausente deve continuar NULL no JSON.");
         var orphan = RhCalculos.Funcionario(Row(("Codigo", 44), ("CodLoja", 9L), ("CodCargo", 12), ("Inativo", true), ("Sexo", true)), referencia);
         check(orphan.Ativo == false && orphan.Sexo == "feminino" && orphan.Loja?.Codigo == 9 && orphan.Loja.Nome is null && orphan.Cargo?.Codigo == 12,
             "RH: codigo cadastral sem dimensao deve ser preservado e inativo nao pode virar ativo.");
@@ -183,9 +190,11 @@ internal static class RhChecks
         check(birthday.Single(p => p.GetProperty("name").GetString() == "situacao").GetProperty("schema").GetProperty("default").GetString() == "ativos",
             "RH: aniversario deve documentar ativos como padrao.");
         var properties = document.GetProperty("components").GetProperty("schemas").GetProperty("RhFuncionario").GetProperty("properties");
-        check(properties.EnumerateObject().Count() == 13 && properties.GetProperty("dataNascimento").GetProperty("format").GetString() == "date" &&
+        check(properties.EnumerateObject().Count() == 14 && properties.GetProperty("dataNascimento").GetProperty("format").GetString() == "date" &&
             properties.GetProperty("ativo").GetProperty("nullable").GetBoolean() && properties.GetProperty("salario").GetProperty("nullable").GetBoolean(),
-            "RH: cadastro aprovado deve ter 13 campos, datas e nulos corretos no Swagger.");
+            "RH: cadastro aprovado deve ter 14 campos, datas e nulos corretos no Swagger.");
+        check(properties.GetProperty("cpf").GetProperty("type").GetString() == "string" && properties.GetProperty("cpf").GetProperty("nullable").GetBoolean(),
+            "RH: Swagger deve documentar CPF como texto nullable.");
     }
 
     private static RhFuncionarioLinha Row(params (string Name, object? Value)[] columns)
