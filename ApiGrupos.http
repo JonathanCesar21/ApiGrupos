@@ -1,6 +1,34 @@
 @ApiGrupos_HostAddress = http://localhost:5122
 @ApiGrupos_ApiKey = COLOCAR_API_KEY_AQUI
 
+### RH: funcionarios ativos da loja 5.
+GET {{ApiGrupos_HostAddress}}/api/rh/funcionarios?loja=5&situacao=ativos
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### RH: cadastro pelo codigo do funcionario.
+GET {{ApiGrupos_HostAddress}}/api/rh/funcionarios?codigo=776905
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### RH: cargos cadastrados.
+GET {{ApiGrupos_HostAddress}}/api/rh/cargos
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### RH: lojas cadastradas.
+GET {{ApiGrupos_HostAddress}}/api/rh/lojas
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### RH: aniversariantes ativos de abril.
+GET {{ApiGrupos_HostAddress}}/api/rh/aniversariantes?mes=4&situacao=ativos
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### RH: admissoes e desligamentos do ano, incluindo funcionarios inativos.
+GET {{ApiGrupos_HostAddress}}/api/rh/movimentacoes?dataInicio=2026-01-01&dataFim=2026-12-31
+X-API-Key: {{ApiGrupos_ApiKey}}
+
+### RH: quadro atual, distribuicoes e movimentacoes de dezembro.
+GET {{ApiGrupos_HostAddress}}/api/rh/resumo?loja=5&dataInicio=2026-12-01&dataFim=2026-12-31
+X-API-Key: {{ApiGrupos_ApiKey}}
+
 ### Fotos de todos os produtos, incluindo produtos sem foto (foto=null).
 GET {{ApiGrupos_HostAddress}}/api/produtos/fotos
 X-API-Key: {{ApiGrupos_ApiKey}}

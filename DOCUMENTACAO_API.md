@@ -1,5 +1,9 @@
 # Documentacao da API ApiGrupos
 
+## RH - 23/12/2026, instalador 1.3.15
+
+Incluidas seis rotas em `/api/rh`: `funcionarios`, `cargos`, `lojas`, `aniversariantes`, `movimentacoes` e `resumo`. O cadastro inclui loja/cargo vinculados, salario, admissao/demissao, nascimento, idade calculada, sexo e WhatsApp. Todos os indicadores de funcionarios exigem `Fornecedor.Ckfuncionario = 1`; LEFT JOINs preservam cadastros incompletos. Resumo separa quadro atual das movimentacoes do periodo e usa apenas salarios cadastrados; pagamentos/CPagar ficam fora do modulo. Exigem `X-API-Key`. [Contrato, filtros, exemplos e limites da validacao](docs/RH.md). Instalar a versao 1.3.15 e reiniciar a API no servidor para disponibilizar as rotas. Homologacao SQL real pendente de conexao de testes.
+
 ## Fotos dos produtos - 22/12/2026, instalador 1.3.14
 
 Incluido `GET /api/produtos/fotos`, com os campos `codigo`, `referencia`, `foto`, `codcor` e `cor`. Preserva os `LEFT JOINs` da consulta original, incluindo produtos sem foto e repeticoes por variacao ou multiplas fotos, sem corte por data de cadastro. Filtros opcionais por codigo e referencia, com paginacao opcional. Fotos binarias retornam em Base64; textos e valores nulos sao preservados. Exige `X-API-Key`. Instalar a versao 1.3.14 e reiniciar a API no servidor para disponibilizar a rota. Compilacao e 687 verificacoes locais aprovadas; integracao SQL real pendente de conexao de testes.

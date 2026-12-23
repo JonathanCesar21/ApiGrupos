@@ -167,6 +167,7 @@ await RecebimentosChecks.RunAsync(Check, Invalid);
 await AcordosHistoricoChecks.RunAsync(Check, Invalid);
 await TerceirosEnvioChecks.RunAsync(Check);
 await PagarChecks.RunAsync(Check, Invalid);
+await RhChecks.RunAsync(Check, Invalid);
 await HttpSmoke.RunAsync(args.Contains("--export-openapi"), Check);
 await SqlIntegration.RunAsync(args.Contains("--sql"), plans, Check);
 Console.WriteLine($"PASS: {checks} verificacoes dashboard (contratos, filtros, SQL, mapeamento, HTTP e autenticacao).");

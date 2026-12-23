@@ -53,6 +53,11 @@ internal static class HttpSmoke
             check(ready, "API isolada nao iniciou.");
             using (var unauthorized = await client.GetAsync("/api/dashboard/titulos")) check(unauthorized.StatusCode == HttpStatusCode.Unauthorized, "X-API-Key continua obrigatoria.");
             using (var unauthorized = await client.GetAsync("/api/produtos/fotos")) check(unauthorized.StatusCode == HttpStatusCode.Unauthorized, "Fotos: X-API-Key obrigatoria.");
+            foreach (var route in new[] { "funcionarios", "cargos", "lojas", "aniversariantes", "movimentacoes", "resumo" })
+            {
+                using var unauthorizedRh = await client.GetAsync("/api/rh/" + route);
+                check(unauthorizedRh.StatusCode == HttpStatusCode.Unauthorized, "RH: X-API-Key obrigatoria em " + route);
+            }
             foreach (var route in new[] { "contas-a-pagar", "previsoes-pagar", "capitalizacao" })
             {
                 using var unauthorized = await client.GetAsync("/api/dashboard/" + route);
@@ -60,6 +65,7 @@ internal static class HttpSmoke
             }
             client.DefaultRequestHeaders.Add("X-API-Key", key);
             await ProdutosFotosChecks.HttpAsync(client, check);
+            await RhChecks.HttpAsync(client, check);
             await ContasReceberChecks.HttpAsync(client, check);
             await RecebimentosChecks.HttpAsync(client, check);
             await AcordosHistoricoChecks.HttpAsync(client, check);
@@ -121,6 +127,7 @@ internal static class HttpSmoke
             var specification = await swagger.Content.ReadAsStringAsync();
             using var document = JsonDocument.Parse(specification);
             ProdutosFotosChecks.OpenApi(document.RootElement, check);
+            RhChecks.OpenApi(document.RootElement, check);
             ContasReceberChecks.OpenApi(document.RootElement, check);
             RecebimentosChecks.OpenApi(document.RootElement, check);
             AcordosHistoricoChecks.OpenApi(document.RootElement, check);

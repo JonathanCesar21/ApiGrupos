@@ -4216,6 +4216,542 @@
         }
       }
     },
+    "/api/rh/funcionarios": {
+      "get": {
+        "tags": [
+          "Rh"
+        ],
+        "summary": "Cadastro dos funcionarios, com loja, cargo e dados pessoais vinculados.",
+        "description": "X-API-Key obrigatoria. Sem paginacao: page/pageSize retornam 400. Consultas parametrizadas, timeout SQL de 60 segundos e cancelamento da requisicao. As consultas de funcionarios exigem Fornecedor.Ckfuncionario = 1, inclusive nos indicadores. LEFT JOINs preservam funcionarios sem cargo, loja ou cliente vinculado. Retorna array completo; [] quando nao ha registros. Sem situacao retorna todos, inclusive inativos. ativo e o inverso de Inativo, preservando NULL. loja.nome vem de Empresas.Fantasia, com alternativa Empresa quando NULL. Sexo false=masculino e true=feminino. WhatsApp e salario preservam os valores cadastrados. Idade calculada na dataReferencia, por padrao hoje em America/Sao_Paulo; nascimento ausente ou futuro resulta em idade NULL.",
+        "parameters": [
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "Situacao cadastral atual; todos inclui Inativo NULL.",
+            "schema": {
+              "enum": [
+                "todos",
+                "ativos",
+                "inativos"
+              ],
+              "type": "string",
+              "default": "todos"
+            }
+          },
+          {
+            "name": "dataReferencia",
+            "in": "query",
+            "description": "Referencia para idade e, se mes omitido, para o mes dos aniversariantes. Padrao: hoje em America/Sao_Paulo. Nao reconstitui o quadro historico.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            }
+          },
+          {
+            "name": "codigo",
+            "in": "query",
+            "description": "Codigo exato do funcionario em Fornecedor.cod_for.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Codigo exato da loja cadastral. Aceita codigos numericos armazenados como texto, inclusive 05.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codCargo",
+            "in": "query",
+            "description": "Codigo exato de Fornecedor.Cargo; cadastro em /api/rh/cargos.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "nome",
+            "in": "query",
+            "description": "Trecho literal do nome, de 1 a 200 caracteres; %, _ e [ sao tratados como texto. Comparacao conforme collation do banco.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RhFuncionario"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro, periodo ou paginacao invalida."
+          },
+          "401": {
+            "description": "X-API-Key ausente ou invalida."
+          },
+          "500": {
+            "description": "Falha ao consultar ou interpretar a origem SQL."
+          },
+          "503": {
+            "description": "Banco ou API key nao configurados."
+          },
+          "504": {
+            "description": "Timeout de 60 segundos na consulta SQL."
+          }
+        }
+      }
+    },
+    "/api/rh/cargos": {
+      "get": {
+        "tags": [
+          "Rh"
+        ],
+        "summary": "Cargos cadastrados em PremioFuncionario.",
+        "description": "X-API-Key obrigatoria. Sem paginacao: page/pageSize retornam 400. Consultas parametrizadas, timeout SQL de 60 segundos e cancelamento da requisicao. As consultas de funcionarios exigem Fornecedor.Ckfuncionario = 1, inclusive nos indicadores. LEFT JOINs preservam funcionarios sem cargo, loja ou cliente vinculado. Retorna array completo; [] quando nao ha registros. Retorna Codigo e Descricao de PremioFuncionario, incluindo cargos sem funcionarios vinculados.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RhCargo"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro, periodo ou paginacao invalida."
+          },
+          "401": {
+            "description": "X-API-Key ausente ou invalida."
+          },
+          "500": {
+            "description": "Falha ao consultar ou interpretar a origem SQL."
+          },
+          "503": {
+            "description": "Banco ou API key nao configurados."
+          },
+          "504": {
+            "description": "Timeout de 60 segundos na consulta SQL."
+          }
+        }
+      }
+    },
+    "/api/rh/lojas": {
+      "get": {
+        "tags": [
+          "Rh"
+        ],
+        "summary": "Lojas cadastradas em Empresas.",
+        "description": "X-API-Key obrigatoria. Sem paginacao: page/pageSize retornam 400. Consultas parametrizadas, timeout SQL de 60 segundos e cancelamento da requisicao. As consultas de funcionarios exigem Fornecedor.Ckfuncionario = 1, inclusive nos indicadores. LEFT JOINs preservam funcionarios sem cargo, loja ou cliente vinculado. Retorna array completo; [] quando nao ha registros. Retorna Codigo, Empresa, Cidade, Fantasia e Cep de Empresas, incluindo lojas sem funcionarios vinculados.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RhLojaCadastro"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro, periodo ou paginacao invalida."
+          },
+          "401": {
+            "description": "X-API-Key ausente ou invalida."
+          },
+          "500": {
+            "description": "Falha ao consultar ou interpretar a origem SQL."
+          },
+          "503": {
+            "description": "Banco ou API key nao configurados."
+          },
+          "504": {
+            "description": "Timeout de 60 segundos na consulta SQL."
+          }
+        }
+      }
+    },
+    "/api/rh/aniversariantes": {
+      "get": {
+        "tags": [
+          "Rh"
+        ],
+        "summary": "Aniversariantes do mes; somente ativos por padrao.",
+        "description": "X-API-Key obrigatoria. Sem paginacao: page/pageSize retornam 400. Consultas parametrizadas, timeout SQL de 60 segundos e cancelamento da requisicao. As consultas de funcionarios exigem Fornecedor.Ckfuncionario = 1, inclusive nos indicadores. LEFT JOINs preservam funcionarios sem cargo, loja ou cliente vinculado. Retorna array completo; [] quando nao ha registros. Sem mes usa o mes da dataReferencia, por padrao hoje em America/Sao_Paulo. Idade e a idade completa na referencia, nao a idade que sera completada no aniversario. Nascimento vem de Clientes pelo vinculo Fornecedor.codcli = Clientes.Codigo. Ordena por dia, nome e codigo.",
+        "parameters": [
+          {
+            "name": "mes",
+            "in": "query",
+            "description": "Mes do aniversario, entre 1 e 12; padrao e o mes da dataReferencia.",
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "Situacao cadastral atual; todos inclui Inativo NULL.",
+            "schema": {
+              "enum": [
+                "todos",
+                "ativos",
+                "inativos"
+              ],
+              "type": "string",
+              "default": "ativos"
+            }
+          },
+          {
+            "name": "dataReferencia",
+            "in": "query",
+            "description": "Referencia para idade e, se mes omitido, para o mes dos aniversariantes. Padrao: hoje em America/Sao_Paulo. Nao reconstitui o quadro historico.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            }
+          },
+          {
+            "name": "codigo",
+            "in": "query",
+            "description": "Codigo exato do funcionario em Fornecedor.cod_for.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Codigo exato da loja cadastral. Aceita codigos numericos armazenados como texto, inclusive 05.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codCargo",
+            "in": "query",
+            "description": "Codigo exato de Fornecedor.Cargo; cadastro em /api/rh/cargos.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "nome",
+            "in": "query",
+            "description": "Trecho literal do nome, de 1 a 200 caracteres; %, _ e [ sao tratados como texto. Comparacao conforme collation do banco.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RhAniversariante"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro, periodo ou paginacao invalida."
+          },
+          "401": {
+            "description": "X-API-Key ausente ou invalida."
+          },
+          "500": {
+            "description": "Falha ao consultar ou interpretar a origem SQL."
+          },
+          "503": {
+            "description": "Banco ou API key nao configurados."
+          },
+          "504": {
+            "description": "Timeout de 60 segundos na consulta SQL."
+          }
+        }
+      }
+    },
+    "/api/rh/movimentacoes": {
+      "get": {
+        "tags": [
+          "Rh"
+        ],
+        "summary": "Admissoes e desligamentos no periodo informado.",
+        "description": "X-API-Key obrigatoria. Sem paginacao: page/pageSize retornam 400. Consultas parametrizadas, timeout SQL de 60 segundos e cancelamento da requisicao. As consultas de funcionarios exigem Fornecedor.Ckfuncionario = 1, inclusive nos indicadores. LEFT JOINs preservam funcionarios sem cargo, loja ou cliente vinculado. Retorna array completo; [] quando nao ha registros. dataInicio e dataFim obrigatorias e inclusivas, sem limite de dias. tipo=todos/admissao/desligamento. Um funcionario pode gerar dois eventos. Inclui ativos e inativos; loja e cargo sao os cadastrais atuais, sem reconstruir transferencias historicas.",
+        "parameters": [
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Primeiro dia inclusivo do periodo, a partir de 1753-01-01.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Ultimo dia inclusivo do periodo, ate 9999-12-30.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "description": "Tipo de evento; todos pode incluir admissao e desligamento do mesmo funcionario.",
+            "schema": {
+              "enum": [
+                "todos",
+                "admissao",
+                "desligamento"
+              ],
+              "type": "string",
+              "default": "todos"
+            }
+          },
+          {
+            "name": "codigo",
+            "in": "query",
+            "description": "Codigo exato do funcionario em Fornecedor.cod_for.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Codigo exato da loja cadastral. Aceita codigos numericos armazenados como texto, inclusive 05.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codCargo",
+            "in": "query",
+            "description": "Codigo exato de Fornecedor.Cargo; cadastro em /api/rh/cargos.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "nome",
+            "in": "query",
+            "description": "Trecho literal do nome, de 1 a 200 caracteres; %, _ e [ sao tratados como texto. Comparacao conforme collation do banco.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RhMovimentacao"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro, periodo ou paginacao invalida."
+          },
+          "401": {
+            "description": "X-API-Key ausente ou invalida."
+          },
+          "500": {
+            "description": "Falha ao consultar ou interpretar a origem SQL."
+          },
+          "503": {
+            "description": "Banco ou API key nao configurados."
+          },
+          "504": {
+            "description": "Timeout de 60 segundos na consulta SQL."
+          }
+        }
+      }
+    },
+    "/api/rh/resumo": {
+      "get": {
+        "tags": [
+          "Rh"
+        ],
+        "summary": "Quadro atual, movimentacoes do periodo e salarios cadastrados dos ativos.",
+        "description": "X-API-Key obrigatoria. Sem paginacao: page/pageSize retornam 400. Consultas parametrizadas, timeout SQL de 60 segundos e cancelamento da requisicao. As consultas de funcionarios exigem Fornecedor.Ckfuncionario = 1, inclusive nos indicadores. LEFT JOINs preservam funcionarios sem cargo, loja ou cliente vinculado. Retorna um objeto, inclusive quando nao ha funcionarios. dataInicio/dataFim opcionais e informadas juntas: afetam apenas admitidos/desligados; sem periodo esses dois campos sao NULL. Ativos/inativos refletem Inativo atual e nao um quadro historico. Distribuicoes por loja e cargo incluem todos; por sexo/faixa etaria apenas ativos. Salarios total/medio usam Fornecedor.Salario dos ativos com valor informado, incluindo zero; NULL se nenhum salario conhecido. Media arredondada para duas casas. Nao consulta CPagar nem calcula folha paga.",
+        "parameters": [
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Primeiro dia inclusivo do periodo, a partir de 1753-01-01.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            }
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Ultimo dia inclusivo do periodo, ate 9999-12-30.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            }
+          },
+          {
+            "name": "dataReferencia",
+            "in": "query",
+            "description": "Referencia para idade e, se mes omitido, para o mes dos aniversariantes. Padrao: hoje em America/Sao_Paulo. Nao reconstitui o quadro historico.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            }
+          },
+          {
+            "name": "codigo",
+            "in": "query",
+            "description": "Codigo exato do funcionario em Fornecedor.cod_for.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "description": "Codigo exato da loja cadastral. Aceita codigos numericos armazenados como texto, inclusive 05.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "codCargo",
+            "in": "query",
+            "description": "Codigo exato de Fornecedor.Cargo; cadastro em /api/rh/cargos.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "nome",
+            "in": "query",
+            "description": "Trecho literal do nome, de 1 a 200 caracteres; %, _ e [ sao tratados como texto. Comparacao conforme collation do banco.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RhResumo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro, periodo ou paginacao invalida."
+          },
+          "401": {
+            "description": "X-API-Key ausente ou invalida."
+          },
+          "500": {
+            "description": "Falha ao consultar ou interpretar a origem SQL."
+          },
+          "503": {
+            "description": "Banco ou API key nao configurados."
+          },
+          "504": {
+            "description": "Timeout de 60 segundos na consulta SQL."
+          }
+        }
+      }
+    },
     "/api/secao": {
       "get": {
         "tags": [
@@ -6622,6 +7158,332 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProdutoFoto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhAgrupamentoResumo": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "descricao": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ativos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inativos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "situacaoNaoInformada": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhAniversariante": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string",
+            "nullable": true
+          },
+          "dia": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "idade": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "loja": {
+            "$ref": "#/components/schemas/RhLoja"
+          },
+          "cargo": {
+            "$ref": "#/components/schemas/RhCargo"
+          },
+          "whatsapp": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhCargo": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "descricao": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhFuncionario": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string",
+            "nullable": true
+          },
+          "codCliente": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "ativo": {
+            "type": "boolean",
+            "description": "Inverso de Fornecedor.Inativo; NULL continua NULL.",
+            "nullable": true
+          },
+          "loja": {
+            "$ref": "#/components/schemas/RhLoja"
+          },
+          "cargo": {
+            "$ref": "#/components/schemas/RhCargo"
+          },
+          "salario": {
+            "type": "number",
+            "description": "Fornecedor.Salario; valor cadastrado, decimal nullable. Nao e pagamento nem folha realizada.",
+            "format": "double",
+            "nullable": true
+          },
+          "dataAdmissao": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "dataDemissao": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "dataNascimento": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "idade": {
+            "type": "integer",
+            "description": "Anos completos na dataReferencia; NULL para nascimento ausente ou futuro. 29/02 completa anos em 28/02 nos anos nao bissextos.",
+            "format": "int32",
+            "nullable": true
+          },
+          "sexo": {
+            "type": "string",
+            "nullable": true
+          },
+          "whatsapp": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhLoja": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "nome": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhLojaCadastro": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "empresa": {
+            "type": "string",
+            "nullable": true
+          },
+          "cidade": {
+            "type": "string",
+            "nullable": true
+          },
+          "fantasia": {
+            "type": "string",
+            "nullable": true
+          },
+          "cep": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhMovimentacao": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "codigo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string",
+            "nullable": true
+          },
+          "loja": {
+            "$ref": "#/components/schemas/RhLoja"
+          },
+          "cargo": {
+            "$ref": "#/components/schemas/RhCargo"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhPeriodo": {
+        "type": "object",
+        "properties": {
+          "dataInicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "dataFim": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhQuantidadeResumo": {
+        "type": "object",
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RhResumo": {
+        "type": "object",
+        "properties": {
+          "dataReferencia": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodo": {
+            "$ref": "#/components/schemas/RhPeriodo"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ativos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inativos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "situacaoNaoInformada": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "admitidos": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "desligados": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "ativosComSalario": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "salarioTotalAtivos": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "salarioMedioAtivos": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "porLoja": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RhAgrupamentoResumo"
+            },
+            "nullable": true
+          },
+          "porCargo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RhAgrupamentoResumo"
+            },
+            "nullable": true
+          },
+          "porSexo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RhQuantidadeResumo"
+            },
+            "nullable": true
+          },
+          "porFaixaEtaria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RhQuantidadeResumo"
             },
             "nullable": true
           }
