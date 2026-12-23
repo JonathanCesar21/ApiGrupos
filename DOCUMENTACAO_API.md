@@ -571,6 +571,8 @@ Sem `referencias`, mantem o comportamento padrao com filtro de cadastro desde `2
 
 ### `GET /api/produtos/fotos`
 
+Guia para o outro sistema: [Consulta e integracao de fotos dos produtos](INTEGRACAO_FOTOS_PRODUTOS.md).
+
 Retorna `Produtos.codigo`, `Produtos.referencia`, `fotosprod.foto`, `ProdutoBarras.codcor` e `Cor.descricao`, usando os `LEFT JOINs` e os `CAST(... AS VARCHAR(100))` da consulta original. Exige `X-API-Key`.
 
 | Parametro | Tipo | Descricao |
